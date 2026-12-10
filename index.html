@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SOUL | 專業運動裝備電商</title>
+
+  <!-- Google Fonts: Chakra Petch & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            soulBlack: '#0A0A0A',
+            soulDark: '#141414',
+            soulRed: '#E60012',
+            soulRedHover: '#C2000F',
+            soulGray: '#F3F4F6'
+          },
+          fontFamily: {
+            tech: ['"Chakra Petch"', '"Noto Sans TC"', 'sans-serif'],
+            sans: ['"Noto Sans TC"', '"Chakra Petch"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Vue 3 CDN & Lucide Icons CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    [v-cloak] { display: none; }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Noto Sans TC', 'Chakra Petch', sans-serif;
+    }
+
+    /* 微網格暗紋背景 */
+    .bg-tech-grid {
+      background-color: #0A0A0A;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* 科技斜切造型 */
+    .chamfer-card {
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    }
+
+    .chamfer-btn {
+      clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    }
+
+    .chamfer-sm {
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    }
+
+    /* 隱藏捲軸但保留功能 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 抽屜動畫 */
+    .drawer-enter-active, .drawer-leave-active {
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-enter-from, .drawer-leave-to {
+      opacity: 0;
+    }
+    .drawer-enter-from .drawer-panel, .drawer-leave-to .drawer-panel {
+      transform: translateX(100%);
+    }
+
+    /* 面板展開動畫 */
+    .panel-enter-active, .panel-leave-active {
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+    .panel-enter-from, .panel-leave-to {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  </style>
+</head>
+<body class="bg-white text-neutral-900 antialiased selection:bg-[#E60012] selection:text-white">
+<div id="app" v-cloak class="min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- 本機/未設定 API 提醒條（僅在未嵌入 GAS 且尚未填入 GAS_API_URL 時顯示） -->
+  <!-- ===================================================================== -->
+  <div v-if="isLocalPreview" class="bg-amber-500 text-black text-xs font-bold text-center py-1.5 px-3">
+    預覽模式：目前以範例資料展示（請於 index.html 的 GAS_API_URL 填入 Google Apps Script 網頁應用程式網址以連接正式資料）
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 頂部導航欄 (極致黑 #0A0A0A + 微網格暗紋) -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-tech-grid border-b border-white/10 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-3">
+      <!-- 左側：SOUL 品牌 Logo 與斜體粗體字標 -->
+      <a href="#top" @click.prevent="resetToHome" class="flex items-center gap-3 group shrink-0">
+        <div v-if="settings.brandLogoFileId" class="h-9 w-9 md:h-11 md:w-11 rounded bg-white/5 border border-white/15 p-1 flex items-center justify-center overflow-hidden">
+          <img
+            :src="getDriveImgUrl(settings.brandLogoFileId, 300)"
+            @error="onDriveImgError($event, settings.brandLogoFileId, 300)"
+            alt="SOUL Logo"
+            class="h-full w-full object-contain"
+          />
+        </div>
+        <div v-else class="h-9 w-9 md:h-10 md:w-10 bg-[#E60012] chamfer-sm flex items-center justify-center shadow-[0_0_16px_rgba(230,0,18,0.45)] group-hover:scale-105 transition-transform">
+          <span class="font-tech font-bold italic text-xl tracking-tighter text-white">S</span>
+        </div>
+        <div class="flex flex-col leading-none">
+          <div class="flex items-center gap-1.5">
+            <span class="font-tech font-bold italic text-2xl md:text-3xl tracking-wider text-white group-hover:text-[#E60012] transition-colors">
+              SOUL
+            </span>
+            <span class="h-2 w-2 bg-[#E60012] inline-block skew-x-[-18deg]"></span>
+          </div>
+          <span class="font-tech text-[10px] tracking-[0.24em] text-neutral-400 uppercase hidden sm:block">
+            PERFORMANCE SPORTS GEAR
+          </span>
+        </div>
+      </a>
+
+      <!-- 中間/右側：裝備 GEAR 按鈕 與 全部商品 切換 -->
+      <nav class="flex items-center gap-2 sm:gap-3">
+        <button
+          @click="toggleGearPanel"
+          :class="[
+            'chamfer-btn px-4 sm:px-6 py-2 md:py-2.5 font-tech font-bold text-xs sm:text-sm tracking-wider uppercase transition-all flex items-center gap-2 border',
+            gearPanelOpen
+              ? 'bg-[#E60012] text-white border-[#E60012] shadow-[0_0_20px_rgba(230,0,18,0.5)]'
+              : 'bg-white/5 text-white border-white/20 hover:border-[#E60012] hover:bg-[#E60012]/15'
+          ]"
+        >
+          <span>裝備</span>
+          <span class="text-[11px] opacity-85 hidden sm:inline">GEAR</span>
+          <svg class="w-3.5 h-3.5 transition-transform duration-300" :class="gearPanelOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+
+        <button
+          @click="selectAllProducts"
+          :class="[
+            'px-3 sm:px-4 py-2 md:py-2.5 text-xs sm:text-sm font-bold tracking-wide transition-all border-b-2',
+            selectedCategory === 'ALL'
+              ? 'text-white border-[#E60012]'
+              : 'text-neutral-400 border-transparent hover:text-white'
+          ]"
+        >
+          全部商品
+        </button>
+
+        <!-- 桌面版購物車按鈕 -->
+        <button
+          @click="cartOpen = true"
+          class="hidden md:flex items-center gap-2.5 ml-2 px-4 py-2.5 bg-white text-black hover:bg-[#E60012] hover:text-white font-tech font-bold text-sm transition-colors chamfer-btn"
+        >
+          <span v-html="getLucideSvg('shopping-bag', 'w-4 h-4')"></span>
+          <span>CART</span>
+          <span class="px-1.5 py-0.5 text-xs bg-[#E60012] text-white rounded-sm min-w-[22px] text-center">
+            {{ cartTotalCount }}
+          </span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 運動項目選擇面板 (極致黑微網格看板 + 斜切卡片) -->
+  <!-- ===================================================================== -->
+  <section id="gear-board" class="bg-tech-grid text-white border-b-4 border-[#E60012]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
+      <!-- 看板標頭 -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <div class="inline-flex items-center gap-2 text-[#E60012] font-tech text-xs font-bold tracking-[0.25em] uppercase mb-1.5">
+            <span class="w-5 h-0.5 bg-[#E60012]"></span>
+            TACTICAL EQUIPMENT DIVISION
+          </div>
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight flex items-center gap-3">
+            <span>選擇你的運動戰場</span>
+            <span class="font-tech italic text-neutral-500 text-lg sm:text-2xl hidden sm:inline">// SELECT SPORT</span>
+          </h1>
+        </div>
+
+        <button
+          @click="gearPanelOpen = !gearPanelOpen"
+          class="self-start md:self-auto text-xs font-tech tracking-widest uppercase text-neutral-400 hover:text-white flex items-center gap-1.5"
+        >
+          <span>{{ gearPanelOpen ? '收合運動面板' : '展開運動面板' }}</span>
+          <span class="text-[#E60012]">[{{ categories.length }}]</span>
+        </button>
+      </div>
+
+      <!-- 運動項目卡片網格 -->
+      <transition name="panel">
+        <div v-show="gearPanelOpen">
+          <div v-if="loading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div v-for="n in 5" :key="n" class="h-36 bg-white/5 animate-pulse chamfer-card"></div>
+          </div>
+
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <button
+              v-for="cat in categories"
+              :key="cat.name"
+              @click="selectCategory(cat.name)"
+              :class="[
+                'group relative text-left p-4 sm:p-5 transition-all duration-300 chamfer-card border flex flex-col justify-between min-h-[144px] sm:min-h-[164px]',
+                selectedCategory === cat.name
+                  ? 'bg-[#E60012]/15 border-[#E60012] shadow-[0_0_24px_rgba(230,0,18,0.28)]'
+                  : 'bg-[#121212] border-white/10 hover:border-[#E60012] hover:bg-[#191919] hover:-translate-y-1'
+              ]"
+            >
+              <!-- 右上角科技編號裝飾 -->
+              <div class="flex items-start justify-between w-full">
+                <!-- 圖示區：支援內建 svg (tchoukball/jumprope/shield)、drive 或 lucide -->
+                <div class="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center rounded-sm bg-black/60 border border-white/10 group-hover:border-[#E60012]/60 transition-colors p-2">
+                  <!-- 1. 內建雙色科技運動風 SVG -->
+                  <template v-if="cat.iconType === 'svg'">
+                    <!-- tchoukball 君子球 -->
+                    <svg v-if="normalizeSvgKey(cat.iconContent) === 'tchoukball'" viewBox="0 0 64 64" class="w-full h-full" fill="none">
+                      <!-- 斜向反彈網框 -->
+                      <path d="M40 12 L56 48 L48 52 L32 16 Z" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" />
+                      <path d="M36 22 L50 38 M39 30 L52 44 M42 18 L38 34 M47 26 L44 43" stroke="#E60012" stroke-width="1.6" stroke-linecap="round" />
+                      <!-- 地面支撐腳 -->
+                      <path d="M48 52 L57 52 M35 52 L44 52" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+                      <!-- 躍起球員動感線條 -->
+                      <circle cx="15" cy="18" r="4" stroke="#FFFFFF" stroke-width="2.2" />
+                      <path d="M10 34 L16 24 L25 22 L30 16" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M16 24 L13 39 L8 50 M15 37 L23 47" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                      <!-- 飛球與反彈軌跡 -->
+                      <circle cx="33" cy="27" r="4.2" fill="#E60012" stroke="#FFFFFF" stroke-width="1.4" />
+                      <path d="M26 20 L30 23 M21 31 L30 29" stroke="#E60012" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 2" />
+                    </svg>
+
+                    <!-- jumprope 跳繩 -->
+                    <svg v-else-if="normalizeSvgKey(cat.iconContent) === 'jumprope'" viewBox="0 0 64 64" class="w-full h-full" fill="none">
+                      <!-- 高速旋轉外弧與內弧 -->
+                      <path d="M15 26 C14 54, 50 54, 49 26" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+                      <path d="M19 25 C20 46, 44 46, 45 25" stroke="#E60012" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 3" />
+                      <path d="M11 30 C10 60, 54 60, 53 30" stroke="#E60012" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
+                      <!-- 左手柄 -->
+                      <path d="M11 11 L18 24" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
+                      <path d="M12.5 14 L16 20.5" stroke="#E60012" stroke-width="2.2" stroke-linecap="round" />
+                      <circle cx="18.5" cy="25" r="2" fill="#E60012" />
+                      <!-- 右手柄 -->
+                      <path d="M53 11 L46 24" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
+                      <path d="M51.5 14 L48 20.5" stroke="#E60012" stroke-width="2.2" stroke-linecap="round" />
+                      <circle cx="45.5" cy="25" r="2" fill="#E60012" />
+                      <!-- 中心速度切線 -->
+                      <path d="M27 54 L37 54" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+
+                    <!-- shield 護具 -->
+                    <svg v-else-if="normalizeSvgKey(cat.iconContent) === 'shield'" viewBox="0 0 64 64" class="w-full h-full" fill="none">
+                      <!-- 裝甲外盾牌輪廓 -->
+                      <path d="M32 8 L52 15 V30 C52 44 43 52 32 57 C21 52 12 44 12 30 V15 L32 8 Z" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+                      <!-- 機能護膝綁帶切線 -->
+                      <path d="M12 22 H21 M43 22 H52 M13 38 H22 M42 38 H51" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+                      <!-- 蜂窩防護紋理核心 -->
+                      <path d="M32 18 L39 22 V30 L32 34 L25 30 V22 Z" stroke="#E60012" stroke-width="2" stroke-linejoin="round" />
+                      <path d="M25 30 L18 34 V41 L25 45 L32 41 V34" stroke="#E60012" stroke-width="1.6" stroke-linejoin="round" opacity="0.9" />
+                      <path d="M39 30 L46 34 V41 L39 45 L32 41" stroke="#E60012" stroke-width="1.6" stroke-linejoin="round" opacity="0.9" />
+                      <!-- 中心動能點 -->
+                      <circle cx="32" cy="26" r="2.2" fill="#FFFFFF" />
+                    </svg>
+
+                    <!-- 其他 svg 名稱備援 -->
+                    <span v-else v-html="getLucideSvg(cat.iconContent, 'w-7 h-7 text-white group-hover:text-[#E60012]')"></span>
+                  </template>
+
+                  <!-- 2. Google Drive 自訂圖示圖片 -->
+                  <img
+                    v-else-if="cat.iconType === 'drive' && cat.iconContent"
+                    :src="getDriveImgUrl(cat.iconContent, 256)"
+                    @error="onDriveImgError($event, cat.iconContent, 256)"
+                    :alt="cat.name"
+                    class="w-full h-full object-contain"
+                  />
+
+                  <!-- 3. Lucide 圖示 -->
+                  <span
+                    v-else
+                    v-html="getLucideSvg(cat.iconContent || 'activity', 'w-7 h-7 text-white group-hover:text-[#E60012] transition-colors')"
+                  ></span>
+                </div>
+
+                <span class="font-tech text-[11px] font-bold px-2 py-0.5 rounded-sm bg-white/5 text-neutral-400 group-hover:text-white">
+                  {{ getCategoryCount(cat.name) }} ITEMS
+                </span>
+              </div>
+
+              <!-- 文字標題區 -->
+              <div class="mt-4">
+                <div class="font-tech text-[11px] font-semibold tracking-[0.2em] text-[#E60012] uppercase truncate">
+                  {{ cat.subtitle || 'PRO SERIES' }}
+                </div>
+                <div class="text-lg sm:text-xl font-bold text-white tracking-wide mt-0.5 flex items-center justify-between">
+                  <span>{{ cat.name }}</span>
+                  <span class="text-[#E60012] opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all font-tech">→</span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </transition>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 主商品瀏覽區 (純白 #FFFFFF 與冷調淺灰 #F3F4F6) -->
+  <!-- ===================================================================== -->
+  <main id="products-section" class="flex-1 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+      <!-- 麵包屑導航與快速切換列 -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 mb-8 border-b border-neutral-200">
+        <!-- 麵包屑 -->
+        <div class="flex items-center flex-wrap gap-2 text-sm">
+          <button
+            @click="openGearSelector"
+            class="font-bold text-neutral-500 hover:text-[#E60012] transition-colors flex items-center gap-1"
+          >
+            <span>裝備</span>
+          </button>
+          <span class="text-neutral-300 font-tech">/</span>
+          <span class="font-bold text-neutral-900 text-base sm:text-lg flex items-center gap-2">
+            <span>{{ selectedCategory === 'ALL' ? '全部商品' : selectedCategory }}</span>
+            <span v-if="activeCategorySubtitle" class="font-tech text-xs px-2 py-0.5 bg-[#0A0A0A] text-white uppercase tracking-wider">
+              {{ activeCategorySubtitle }}
+            </span>
+          </span>
+          <span class="text-xs font-tech text-neutral-400 ml-1">
+            ({{ filteredProducts.length }} 款裝備)
+          </span>
+        </div>
+
+        <!-- 水平滑動快速切換標籤 -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            @click="selectAllProducts"
+            :class="[
+              'shrink-0 px-3.5 py-1.5 text-xs font-bold transition-all chamfer-sm border',
+              selectedCategory === 'ALL'
+                ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                : 'bg-[#F3F4F6] text-neutral-700 border-transparent hover:border-neutral-300'
+            ]"
+          >
+            全部
+          </button>
+          <button
+            v-for="cat in categories"
+            :key="'pill-' + cat.name"
+            @click="selectCategory(cat.name, false)"
+            :class="[
+              'shrink-0 px-3.5 py-1.5 text-xs font-bold transition-all chamfer-sm border',
+              selectedCategory === cat.name
+                ? 'bg-[#E60012] text-white border-[#E60012]'
+                : 'bg-[#F3F4F6] text-neutral-700 border-transparent hover:border-[#E60012]/40'
+            ]"
+          >
+            {{ cat.name }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 載入中狀態 -->
+      <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div v-for="i in 6" :key="'skel-' + i" class="bg-[#F3F4F6] h-96 animate-pulse rounded-sm"></div>
+      </div>
+
+      <!-- 錯誤訊息 -->
+      <div v-else-if="loadError" class="bg-red-50 border-l-4 border-[#E60012] p-6 text-red-900">
+        <h3 class="font-bold text-lg mb-1">無法載入商品資料</h3>
+        <p class="text-sm">{{ loadError }}</p>
+        <button @click="loadStorefront" class="mt-4 px-4 py-2 bg-[#E60012] text-white text-xs font-bold chamfer-btn">
+          重新整理
+        </button>
+      </div>
+
+      <!-- 無商品狀態 -->
+      <div v-else-if="filteredProducts.length === 0" class="bg-[#F3F4F6] py-16 px-6 text-center rounded-sm border border-neutral-200">
+        <p class="font-tech text-sm tracking-widest text-neutral-400 uppercase mb-2">NO EQUIPMENT FOUND</p>
+        <p class="text-lg font-bold text-neutral-700 mb-5">此運動分類目前尚無上架商品</p>
+        <button @click="selectAllProducts" class="px-6 py-2.5 bg-[#0A0A0A] hover:bg-[#E60012] text-white text-sm font-bold transition-colors chamfer-btn">
+          瀏覽全部裝備
+        </button>
+      </div>
+
+      <!-- 商品卡片網格 -->
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-7">
+        <article
+          v-for="product in filteredProducts"
+          :key="product.id"
+          class="group bg-white border border-neutral-200 hover:border-[#0A0A0A] transition-all duration-300 flex flex-col justify-between shadow-sm hover:shadow-xl"
+        >
+          <!-- 上半部：圖片與資訊 -->
+          <div>
+            <!-- 商品圖片區 (冷調淺灰 #F3F4F6) -->
+            <div class="relative aspect-[4/3] bg-[#F3F4F6] overflow-hidden border-b border-neutral-200">
+              <img
+                v-if="product.imageFileId"
+                :src="getDriveImgUrl(product.imageFileId, 900)"
+                @error="onDriveImgError($event, product.imageFileId, 900)"
+                :alt="product.name"
+                class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+              />
+              <!-- 尚無圖片時的科技感佔位圖 -->
+              <div v-else class="w-full h-full flex flex-col items-center justify-center text-neutral-400 p-6">
+                <span class="font-tech font-bold italic text-3xl text-neutral-300 tracking-widest">SOUL</span>
+                <span class="font-tech text-[11px] tracking-[0.2em] uppercase mt-1">{{ product.id }}</span>
+              </div>
+
+              <!-- 左上角分類標籤 -->
+              <span class="absolute top-3 left-3 bg-[#0A0A0A]/90 text-white text-[11px] font-bold px-2.5 py-1 chamfer-sm tracking-wide">
+                {{ product.category }}
+              </span>
+
+              <!-- 右上角庫存狀態 -->
+              <span
+                v-if="product.stock > 0"
+                :class="[
+                  'absolute top-3 right-3 text-[11px] font-tech font-bold px-2 py-0.5 rounded-sm',
+                  product.stock <= 5 ? 'bg-amber-500 text-black' : 'bg-white/90 text-neutral-800 border border-neutral-200'
+                ]"
+              >
+                庫存 {{ product.stock }}
+              </span>
+
+              <!-- 售罄遮罩 -->
+              <div v-if="product.stock === 0" class="absolute inset-0 bg-black/65 backdrop-blur-[1px] flex items-center justify-center">
+                <div class="border-2 border-[#E60012] bg-[#0A0A0A]/90 px-5 py-2 chamfer-btn">
+                  <span class="font-tech font-bold tracking-[0.25em] text-white text-sm">SOLD OUT / 已售罄</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 商品名稱、價格、規格 -->
+            <div class="p-5">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-tech text-[11px] text-neutral-400 tracking-widest uppercase">
+                  ID // {{ product.id }}
+                </span>
+                <span v-if="getInCartQty(product.id) > 0" class="text-[11px] font-bold text-[#E60012]">
+                  購物車已有 {{ getInCartQty(product.id) }} 件
+                </span>
+              </div>
+
+              <h2 class="text-lg font-bold text-neutral-900 leading-snug mb-2 group-hover:text-[#E60012] transition-colors">
+                {{ product.name }}
+              </h2>
+
+              <!-- 價格 (速度紅 #E60012) -->
+              <div class="flex items-baseline gap-1.5 mb-3">
+                <span class="font-tech font-bold text-xs text-[#E60012]">MOP$</span>
+                <span class="font-tech font-bold text-2xl text-[#E60012] tracking-tight">
+                  {{ formatPrice(product.price) }}
+                </span>
+              </div>
+
+              <!-- 規格與解說 (支援展開查看完整規格) -->
+              <div v-if="product.specs" class="bg-[#F3F4F6] p-3 border-l-2 border-neutral-300">
+                <div
+                  :class="[
+                    'text-xs text-neutral-700 leading-relaxed whitespace-pre-line',
+                    expandedSpecs[product.id] ? '' : 'line-clamp-2'
+                  ]"
+                >
+                  {{ product.specs }}
+                </div>
+                <button
+                  @click="toggleSpecs(product.id)"
+                  class="mt-2 text-[11px] font-bold text-[#0A0A0A] hover:text-[#E60012] flex items-center gap-1 transition-colors"
+                >
+                  <span>{{ expandedSpecs[product.id] ? '收合規格參數' : '展開完整規格參數' }}</span>
+                  <span class="font-tech text-[#E60012]">{{ expandedSpecs[product.id] ? '[-]' : '[+]' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 下半部：數量選擇器 + 斜切加入購物車按鈕 -->
+          <div class="px-5 pb-5 pt-2">
+            <div v-if="product.stock > 0" class="flex items-stretch gap-2.5">
+              <!-- 數量選擇器 (- 1 +) -->
+              <div class="flex items-center border border-neutral-300 bg-[#F3F4F6] shrink-0">
+                <button
+                  @click="decrementCardQty(product.id)"
+                  :disabled="getCardQty(product.id) <= 1"
+                  class="w-9 h-11 flex items-center justify-center font-tech font-bold text-lg text-neutral-700 hover:bg-neutral-200 disabled:opacity-35 transition-colors"
+                  aria-label="減少數量"
+                >
+                  -
+                </button>
+                <span class="w-9 text-center font-tech font-bold text-sm text-neutral-900 select-none">
+                  {{ getCardQty(product.id) }}
+                </span>
+                <button
+                  @click="incrementCardQty(product)"
+                  :disabled="getCardQty(product.id) >= getRemainingStock(product)"
+                  class="w-9 h-11 flex items-center justify-center font-tech font-bold text-lg text-neutral-700 hover:bg-neutral-200 disabled:opacity-35 transition-colors"
+                  aria-label="增加數量"
+                >
+                  +
+                </button>
+              </div>
+
+              <!-- 斜切造型加入購物車按鈕 -->
+              <button
+                @click="addToCart(product)"
+                :disabled="getRemainingStock(product) <= 0"
+                :class="[
+                  'flex-1 h-11 px-4 font-bold text-sm tracking-wide transition-all chamfer-btn flex items-center justify-center gap-2',
+                  addedFeedback[product.id]
+                    ? 'bg-[#0A0A0A] text-white'
+                    : getRemainingStock(product) <= 0
+                      ? 'bg-neutral-300 text-neutral-500 cursor-not-allowed'
+                      : 'bg-[#E60012] hover:bg-[#C2000F] text-white shadow-md hover:shadow-lg active:scale-[0.98]'
+                ]"
+              >
+                <span v-if="addedFeedback[product.id]">已加入購物車 ✓</span>
+                <span v-else-if="getRemainingStock(product) <= 0">已達庫存上限</span>
+                <span v-else>加入購物車</span>
+              </button>
+            </div>
+
+            <!-- 庫存為 0 時顯示已售罄 -->
+            <button
+              v-else
+              disabled
+              class="w-full h-11 bg-neutral-200 text-neutral-500 font-bold text-sm tracking-widest cursor-not-allowed chamfer-btn"
+            >
+              已售罄
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 手機版底部固定購物車狀態列 (單手好操作) -->
+  <!-- ===================================================================== -->
+  <div class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0A0A0A] text-white border-t-2 border-[#E60012] px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
+    <div class="flex items-center justify-between gap-3">
+      <button @click="cartOpen = true" class="flex items-center gap-3 text-left flex-1">
+        <div class="relative bg-white/10 p-2 rounded-sm border border-white/15">
+          <span v-html="getLucideSvg('shopping-bag', 'w-5 h-5 text-white')"></span>
+          <span class="absolute -top-1.5 -right-1.5 bg-[#E60012] text-white text-[10px] font-tech font-bold px-1.5 py-0.5 rounded-full">
+            {{ cartTotalCount }}
+          </span>
+        </div>
+        <div>
+          <div class="text-[11px] text-neutral-400">購物車總計</div>
+          <div class="font-tech font-bold text-lg text-[#E60012] leading-tight">
+            MOP$ {{ formatPrice(cartTotalAmount) }}
+          </div>
+        </div>
+      </button>
+
+      <button
+        @click="cartOpen = true"
+        class="px-5 py-2.5 bg-[#E60012] active:bg-[#C2000F] text-white font-bold text-sm chamfer-btn shrink-0"
+      >
+        {{ cartTotalCount > 0 ? '查看 / 結帳' : '購物車' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 頁尾 Footer (極致黑 + 微網格 + 隱藏式 ADMIN 管理後台入口) -->
+  <!-- ===================================================================== -->
+  <footer class="bg-tech-grid text-neutral-400 border-t border-white/10 pb-20 md:pb-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="font-tech font-bold italic text-xl text-white tracking-wider">SOUL</span>
+        <span class="text-xs text-neutral-500">© {{ new Date().getFullYear() }} SOUL SPORTS EQUIPMENT. ALL RIGHTS RESERVED.</span>
+      </div>
+
+      <!-- 隱藏式後台管理入口 -->
+      <button
+        @click="openAdminGate"
+        class="text-xs font-tech tracking-widest text-neutral-600 hover:text-[#E60012] transition-colors flex items-center gap-1.5 py-1 px-2"
+      >
+        <span v-html="getLucideSvg('lock', 'w-3.5 h-3.5')"></span>
+        <span>ADMIN 管理後台</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 側邊滑出式購物車抽屜 -->
+  <!-- ===================================================================== -->
+  <transition name="drawer">
+    <div v-if="cartOpen" class="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" @click.self="cartOpen = false">
+      <div class="drawer-panel w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
+        <!-- 抽屜表頭 -->
+        <div class="bg-[#0A0A0A] text-white px-5 py-4 flex items-center justify-between border-b-2 border-[#E60012]">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-5 bg-[#E60012]"></span>
+            <h3 class="font-bold text-lg tracking-wide">我的裝備車</h3>
+            <span class="font-tech text-xs text-neutral-400">({{ cartTotalCount }})</span>
+          </div>
+          <button @click="cartOpen = false" class="p-1.5 text-neutral-400 hover:text-white">
+            <span v-html="getLucideSvg('x', 'w-5 h-5')"></span>
+          </button>
+        </div>
+
+        <!-- 購物車商品清單 -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F3F4F6]">
+          <div v-if="cart.length === 0" class="h-full flex flex-col items-center justify-center text-center py-12 text-neutral-400">
+            <span v-html="getLucideSvg('shopping-bag', 'w-12 h-12 mb-3 opacity-30')"></span>
+            <p class="font-bold text-neutral-600 mb-1">購物車目前是空的</p>
+            <p class="text-xs">挑選你的運動裝備加入購物車吧！</p>
+          </div>
+
+          <div
+            v-for="item in cart"
+            :key="item.id"
+            class="bg-white p-3.5 border border-neutral-200 flex gap-3.5 shadow-sm"
+          >
+            <div class="w-20 h-20 bg-[#F3F4F6] shrink-0 overflow-hidden border border-neutral-100 flex items-center justify-center">
+              <img
+                v-if="item.imageFileId"
+                :src="getDriveImgUrl(item.imageFileId, 300)"
+                @error="onDriveImgError($event, item.imageFileId, 300)"
+                :alt="item.name"
+                class="w-full h-full object-cover"
+              />
+              <span v-else class="font-tech font-bold italic text-neutral-300 text-sm">SOUL</span>
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-bold text-sm text-neutral-900 leading-snug line-clamp-2">{{ item.name }}</h4>
+                <button @click="removeFromCart(item.id)" class="text-neutral-400 hover:text-[#E60012] p-0.5 shrink-0" title="移除">
+                  <span v-html="getLucideSvg('trash-2', 'w-4 h-4')"></span>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between mt-2">
+                <div class="font-tech font-bold text-[#E60012] text-sm">
+                  MOP$ {{ formatPrice(item.price * item.qty) }}
+                </div>
+
+                <!-- 數量調整 -->
+                <div class="flex items-center border border-neutral-300 bg-[#F3F4F6]">
+                  <button
+                    @click="updateCartQty(item.id, -1)"
+                    class="w-7 h-7 flex items-center justify-center font-tech font-bold hover:bg-neutral-200"
+                  >-</button>
+                  <span class="w-7 text-center font-tech font-bold text-xs">{{ item.qty }}</span>
+                  <button
+                    @click="updateCartQty(item.id, 1)"
+                    :disabled="item.qty >= getProductStock(item.id)"
+                    class="w-7 h-7 flex items-center justify-center font-tech font-bold hover:bg-neutral-200 disabled:opacity-35"
+                  >+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 購物車結算底部 -->
+        <div class="p-5 bg-white border-t border-neutral-200 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-neutral-600">訂單總金額</span>
+            <div class="font-tech font-bold text-2xl text-[#E60012]">
+              MOP$ {{ formatPrice(cartTotalAmount) }}
+            </div>
+          </div>
+
+          <button
+            @click="openCheckoutModal"
+            :disabled="cart.length === 0"
+            class="w-full py-3.5 bg-[#E60012] hover:bg-[#C2000F] disabled:bg-neutral-300 disabled:cursor-not-allowed text-white font-bold tracking-wider chamfer-btn transition-all shadow-lg"
+          >
+            前往結帳 ({{ cartTotalCount }})
+          </button>
+        </div>
+      </div>
+    </div>
+  </transition>
+
+  <!-- ===================================================================== -->
+  <!-- 雙模式結帳彈窗 (MPay 支付 / 銀行轉帳 + Canvas 圖片壓縮上傳) -->
+  <!-- ===================================================================== -->
+  <div v-if="checkoutOpen" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl border border-neutral-800 overflow-hidden my-auto">
+      <!-- 彈窗標頭 -->
+      <div class="bg-[#0A0A0A] text-white px-5 py-4 flex items-center justify-between border-b-2 border-[#E60012] shrink-0">
+        <div>
+          <div class="font-tech text-[10px] tracking-[0.25em] text-[#E60012] uppercase">CHECKOUT TERMINAL</div>
+          <h3 class="font-bold text-lg">確認結帳與付款</h3>
+        </div>
+        <button @click="closeCheckoutModal" class="p-1.5 text-neutral-400 hover:text-white">
+          <span v-html="getLucideSvg('x', 'w-5 h-5')"></span>
+        </button>
+      </div>
+
+      <!-- 成功下單畫面 -->
+      <div v-if="orderSuccessResult" class="p-6 sm:p-8 text-center space-y-5 overflow-y-auto">
+        <div class="w-16 h-16 mx-auto bg-[#E60012] text-white rounded-full flex items-center justify-center shadow-[0_0_24px_rgba(230,0,18,0.4)]">
+          <span v-html="getLucideSvg('check', 'w-8 h-8')"></span>
+        </div>
+        <div>
+          <p class="font-tech text-xs tracking-[0.2em] text-[#E60012] font-bold uppercase">ORDER TRANSMITTED</p>
+          <h4 class="text-2xl font-black text-neutral-900 mt-1">訂單已成功送出！</h4>
+          <p class="text-sm text-neutral-600 mt-2">我們已收到您的付款截圖，管理員核對收款後將盡快為您安排出貨。</p>
+        </div>
+
+        <div class="bg-[#F3F4F6] border border-neutral-200 p-4 text-left max-w-md mx-auto space-y-2 text-sm">
+          <div class="flex justify-between">
+            <span class="text-neutral-500">訂單編號</span>
+            <span class="font-tech font-bold text-neutral-900">{{ orderSuccessResult.orderId }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-neutral-500">應付金額</span>
+            <span class="font-tech font-bold text-[#E60012]">MOP$ {{ formatPrice(orderSuccessResult.totalAmount) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-neutral-500">訂單狀態</span>
+            <span class="font-bold text-amber-700 bg-amber-100 px-2 py-0.5 text-xs rounded-sm">待核對付款</span>
+          </div>
+        </div>
+
+        <button
+          @click="closeCheckoutModal"
+          class="px-8 py-3 bg-[#0A0A0A] hover:bg-[#E60012] text-white font-bold text-sm chamfer-btn transition-colors"
+        >
+          返回商店繼續選購
+        </button>
+      </div>
+
+      <!-- 結帳表單內容 -->
+      <div v-else class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <!-- 金額摘要 -->
+        <div class="bg-[#0A0A0A] text-white p-4 flex items-center justify-between chamfer-sm">
+          <div>
+            <div class="text-xs text-neutral-400">共 {{ cartTotalCount }} 件商品</div>
+            <div class="text-sm font-bold mt-0.5">訂單應付總額</div>
+          </div>
+          <div class="font-tech font-bold text-2xl text-[#E60012]">
+            MOP$ {{ formatPrice(cartTotalAmount) }}
+          </div>
+        </div>
+
+        <!-- 1. 付款方式分頁切換 (MPay 支付 / 銀行轉帳) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">
+            STEP 1 // 選擇付款方式並掃碼轉帳
+          </label>
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <button
+              type="button"
+              @click="checkoutForm.paymentMethod = 'MPay'"
+              :class="[
+                'py-3 px-4 font-bold text-sm border-2 transition-all chamfer-sm flex items-center justify-center gap-2',
+                checkoutForm.paymentMethod === 'MPay'
+                  ? 'bg-[#0A0A0A] text-white border-[#E60012] shadow-md'
+                  : 'bg-[#F3F4F6] text-neutral-600 border-transparent hover:border-neutral-300'
+              ]"
+            >
+              <span class="w-2 h-2 rounded-full" :class="checkoutForm.paymentMethod === 'MPay' ? 'bg-[#E60012]' : 'bg-neutral-400'"></span>
+              <span>MPay 支付</span>
+            </button>
+            <button
+              type="button"
+              @click="checkoutForm.paymentMethod = '銀行轉帳'"
+              :class="[
+                'py-3 px-4 font-bold text-sm border-2 transition-all chamfer-sm flex items-center justify-center gap-2',
+                checkoutForm.paymentMethod === '銀行轉帳'
+                  ? 'bg-[#0A0A0A] text-white border-[#E60012] shadow-md'
+                  : 'bg-[#F3F4F6] text-neutral-600 border-transparent hover:border-neutral-300'
+              ]"
+            >
+              <span class="w-2 h-2 rounded-full" :class="checkoutForm.paymentMethod === '銀行轉帳' ? 'bg-[#E60012]' : 'bg-neutral-400'"></span>
+              <span>銀行轉帳</span>
+            </button>
+          </div>
+
+          <!-- 收款資訊與標準 <img> QR Code（方便手機長按儲存） -->
+          <div class="bg-[#F3F4F6] border border-neutral-200 p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div class="w-40 h-40 bg-white border border-neutral-300 p-2 shrink-0 flex items-center justify-center">
+              <img
+                v-if="activeQrCodeFileId"
+                :src="getDriveImgUrl(activeQrCodeFileId, 600)"
+                @error="onDriveImgError($event, activeQrCodeFileId, 600)"
+                :alt="checkoutForm.paymentMethod + ' QR Code'"
+                class="w-full h-full object-contain"
+              />
+              <div v-else class="text-center text-xs text-neutral-400 px-2">
+                尚未設定 {{ checkoutForm.paymentMethod }} QR Code
+              </div>
+            </div>
+            <div class="flex-1 w-full text-sm space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-neutral-900">{{ checkoutForm.paymentMethod }} 收款資訊</span>
+                <span v-if="activeQrCodeFileId" class="text-[11px] text-[#E60012] font-bold">手機可長按圖片儲存</span>
+              </div>
+              <div class="bg-white border border-neutral-200 p-3 text-xs text-neutral-700 whitespace-pre-line leading-relaxed">
+                {{ activePaymentInfo || '請依畫面 QR Code 完成付款，並於下方上傳付款截圖。' }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 收貨資訊 -->
+        <div class="space-y-3">
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-500">
+            STEP 2 // 填寫收貨聯絡資料
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">顧客姓名 *</label>
+              <input
+                v-model.trim="checkoutForm.name"
+                type="text"
+                placeholder="請輸入真實姓名"
+                class="w-full px-3.5 py-2.5 bg-[#F3F4F6] border border-neutral-300 focus:border-[#E60012] focus:bg-white outline-none text-sm"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">聯絡電話 *</label>
+              <input
+                v-model.trim="checkoutForm.phone"
+                type="tel"
+                placeholder="例如：66881234"
+                class="w-full px-3.5 py-2.5 bg-[#F3F4F6] border border-neutral-300 focus:border-[#E60012] focus:bg-white outline-none text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">收貨地址 / 交收備註 *</label>
+            <input
+              v-model.trim="checkoutForm.address"
+              type="text"
+              placeholder="請輸入完整送貨地址（若有尺碼需求可一併備註）"
+              class="w-full px-3.5 py-2.5 bg-[#F3F4F6] border border-neutral-300 focus:border-[#E60012] focus:bg-white outline-none text-sm"
+            />
+          </div>
+        </div>
+
+        <!-- 3. 強制上傳付款截圖 (Canvas 自動壓縮 <= 1200px) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">
+            STEP 3 // 上傳付款截圖 *（系統將自動壓縮最佳化）
+          </label>
+          <div class="border-2 border-dashed border-neutral-300 hover:border-[#E60012] bg-[#F3F4F6] p-4 text-center transition-colors">
+            <input
+              ref="receiptInput"
+              type="file"
+              accept="image/*"
+              @change="handleReceiptUpload"
+              class="hidden"
+            />
+
+            <div v-if="compressingReceipt" class="py-6 text-sm font-bold text-neutral-600">
+              正在壓縮圖片中，請稍候...
+            </div>
+
+            <div v-else-if="checkoutForm.receiptBase64" class="space-y-3">
+              <img :src="checkoutForm.receiptBase64" alt="付款截圖預覽" class="max-h-52 mx-auto border border-neutral-300 shadow-sm" />
+              <div class="flex items-center justify-center gap-3 text-xs">
+                <span class="text-emerald-700 font-bold">
+                  ✓ 已準備截圖（{{ receiptMetaInfo }}）
+                </span>
+                <button
+                  type="button"
+                  @click="$refs.receiptInput.click()"
+                  class="text-[#E60012] font-bold underline"
+                >
+                  重新選擇
+                </button>
+              </div>
+            </div>
+
+            <button
+              v-else
+              type="button"
+              @click="$refs.receiptInput.click()"
+              class="w-full py-6 flex flex-col items-center justify-center gap-2 text-neutral-600 hover:text-[#E60012]"
+            >
+              <span v-html="getLucideSvg('upload', 'w-7 h-7')"></span>
+              <span class="text-sm font-bold">點擊選擇付款截圖</span>
+              <span class="text-xs text-neutral-400">支援 JPG / PNG / HEIC，自動壓縮至寬度 1200px 以內</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 錯誤提示 -->
+        <div v-if="checkoutError" class="bg-red-50 border-l-4 border-[#E60012] p-3 text-xs font-bold text-[#E60012]">
+          {{ checkoutError }}
+        </div>
+      </div>
+
+      <!-- 送出按鈕 -->
+      <div v-if="!orderSuccessResult" class="p-4 sm:p-5 bg-neutral-50 border-t border-neutral-200 flex items-center justify-end gap-3 shrink-0">
+        <button
+          type="button"
+          @click="closeCheckoutModal"
+          class="px-5 py-2.5 text-sm font-bold text-neutral-600 hover:text-black"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          @click="submitOrderAction"
+          :disabled="submittingOrder || compressingReceipt"
+          class="px-7 py-3 bg-[#E60012] hover:bg-[#C2000F] disabled:bg-neutral-400 text-white font-bold text-sm tracking-wider chamfer-btn transition-all shadow-md"
+        >
+          {{ submittingOrder ? '正在提交訂單與扣減庫存...' : '確認付款並送出訂單' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 後台密碼驗證彈窗 -->
+  <!-- ===================================================================== -->
+  <div v-if="adminPasswordModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-tech-grid border border-[#E60012] text-white w-full max-w-sm p-6 shadow-2xl chamfer-card">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="font-tech text-[10px] tracking-[0.25em] text-[#E60012] uppercase">RESTRICTED ACCESS</div>
+          <h3 class="font-bold text-lg">SOUL 管理後台登入</h3>
+        </div>
+        <button @click="adminPasswordModalOpen = false" class="text-neutral-400 hover:text-white">
+          <span v-html="getLucideSvg('x', 'w-5 h-5')"></span>
+        </button>
+      </div>
+
+      <form @submit.prevent="loginAdmin" class="space-y-4">
+        <div>
+          <label class="block text-xs font-tech text-neutral-400 mb-1.5">ADMIN PASSWORD</label>
+          <input
+            v-model="adminPasswordInput"
+            type="password"
+            placeholder="請輸入管理員密碼"
+            autofocus
+            class="w-full px-3.5 py-2.5 bg-black border border-white/20 focus:border-[#E60012] outline-none text-white text-sm"
+          />
+        </div>
+
+        <p v-if="adminAuthError" class="text-xs font-bold text-[#E60012]">{{ adminAuthError }}</p>
+
+        <button
+          type="submit"
+          :disabled="adminLoading"
+          class="w-full py-2.5 bg-[#E60012] hover:bg-[#C2000F] text-white font-bold text-sm chamfer-btn transition-colors"
+        >
+          {{ adminLoading ? '驗證權限中...' : '進入暗黑科技後台' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 暗黑科技風後台管理介面 (全螢幕覆蓋層) -->
+  <!-- ===================================================================== -->
+  <div v-if="adminPanelOpen" class="fixed inset-0 z-50 bg-tech-grid text-white flex flex-col overflow-hidden">
+    <!-- 後台頂部控制列 -->
+    <header class="bg-black/90 border-b border-[#E60012]/60 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="px-2 py-0.5 bg-[#E60012] text-white font-tech font-bold text-xs italic">ADMIN</span>
+        <h2 class="font-tech font-bold text-lg tracking-wider">SOUL COMMAND CENTER // 訂單與圖庫管理</h2>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <button
+          @click="syncDriveImagesAction"
+          :disabled="syncingImages"
+          class="px-4 py-2 bg-[#E60012] hover:bg-[#C2000F] disabled:opacity-50 text-white text-xs font-bold chamfer-btn flex items-center gap-1.5 transition-colors"
+        >
+          <span v-html="getLucideSvg('refresh-cw', 'w-3.5 h-3.5 ' + (syncingImages ? 'animate-spin' : ''))"></span>
+          <span>{{ syncingImages ? '同步 Drive 中...' : '一鍵同步 Drive 商品圖' }}</span>
+        </button>
+
+        <button
+          @click="refreshAdminOrders"
+          :disabled="adminLoading"
+          class="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15"
+        >
+          重新整理訂單
+        </button>
+
+        <button
+          @click="closeAdminPanel"
+          class="px-3.5 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-bold border border-white/10"
+        >
+          離開後台
+        </button>
+      </div>
+    </header>
+
+    <!-- 同步或操作訊息條 -->
+    <div v-if="adminNotice" class="bg-emerald-950/90 border-b border-emerald-500/40 px-6 py-2.5 text-xs text-emerald-300 flex items-center justify-between">
+      <span>{{ adminNotice }}</span>
+      <button @click="adminNotice = ''" class="text-emerald-400 hover:text-white font-bold">✕</button>
+    </div>
+
+    <!-- 狀態篩選列 -->
+    <div class="bg-black/60 border-b border-white/10 px-4 sm:px-6 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+      <button
+        v-for="st in ['全部', '待核對付款', '已收款', '已出貨', '已取消']"
+        :key="st"
+        @click="adminStatusFilter = st"
+        :class="[
+          'shrink-0 px-3.5 py-1.5 text-xs font-bold transition-all border chamfer-sm',
+          adminStatusFilter === st
+            ? 'bg-[#E60012] text-white border-[#E60012]'
+            : 'bg-white/5 text-neutral-400 border-white/10 hover:text-white'
+        ]"
+      >
+        {{ st }} ({{ countOrdersByStatus(st) }})
+      </button>
+    </div>
+
+    <!-- 訂單列表主體 -->
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div class="max-w-7xl mx-auto space-y-4">
+        <div v-if="adminLoading && adminOrders.length === 0" class="text-center py-16 text-neutral-400 font-tech">
+          LOADING ORDERS...
+        </div>
+
+        <div v-else-if="filteredAdminOrders.length === 0" class="text-center py-16 bg-white/5 border border-white/10 text-neutral-400">
+          此狀態下目前沒有訂單。
+        </div>
+
+        <div
+          v-for="order in filteredAdminOrders"
+          :key="order.orderId"
+          class="bg-[#121212] border border-white/15 hover:border-white/30 p-4 sm:p-5 transition-colors"
+        >
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-3.5 mb-3.5">
+            <!-- 訂單標號與標籤 -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-tech font-bold text-base text-white">{{ order.orderId }}</span>
+
+              <!-- 付款方式標籤 -->
+              <span
+                :class="[
+                  'px-2.5 py-0.5 text-[11px] font-bold rounded-sm border',
+                  order.paymentMethod === 'MPay'
+                    ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                    : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                ]"
+              >
+                {{ order.paymentMethod || '未標註' }}
+              </span>
+
+              <!-- 訂單狀態標籤 -->
+              <span
+                :class="[
+                  'px-2.5 py-0.5 text-[11px] font-bold rounded-sm',
+                  order.status === '待核對付款' ? 'bg-amber-500 text-black' :
+                  order.status === '已收款' ? 'bg-sky-500 text-white' :
+                  order.status === '已出貨' ? 'bg-emerald-600 text-white' :
+                  'bg-neutral-700 text-neutral-300'
+                ]"
+              >
+                {{ order.status }}
+              </span>
+
+              <span class="font-tech text-xs text-neutral-500">{{ order.timestamp }}</span>
+            </div>
+
+            <!-- 金額與查看截圖 -->
+            <div class="flex items-center gap-3">
+              <div class="font-tech font-bold text-xl text-[#E60012]">
+                MOP$ {{ formatPrice(order.totalAmount) }}
+              </div>
+              <button
+                v-if="order.receiptFileId"
+                @click="viewReceiptScreenshot(order)"
+                class="px-3.5 py-1.5 bg-white text-black hover:bg-[#E60012] hover:text-white text-xs font-bold chamfer-sm flex items-center gap-1.5 transition-colors"
+              >
+                <span v-html="getLucideSvg('image', 'w-3.5 h-3.5')"></span>
+                <span>檢視付款截圖</span>
+              </button>
+              <span v-else class="text-xs text-neutral-500">無截圖</span>
+            </div>
+          </div>
+
+          <!-- 顧客與明細資訊 -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+            <div class="lg:col-span-4 space-y-1 text-neutral-300">
+              <div><span class="text-neutral-500">顧客：</span><strong class="text-white">{{ order.customerName }}</strong></div>
+              <div><span class="text-neutral-500">電話：</span>{{ order.phone }}</div>
+              <div><span class="text-neutral-500">地址：</span>{{ order.address }}</div>
+            </div>
+
+            <div class="lg:col-span-5 bg-black/50 border border-white/10 p-3 whitespace-pre-line font-mono text-neutral-200 leading-relaxed">
+              {{ order.itemsSummary }}
+            </div>
+
+            <!-- 一鍵操作按鈕 -->
+            <div class="lg:col-span-3 flex flex-wrap lg:flex-col justify-end gap-2">
+              <button
+                v-if="order.status === '待核對付款'"
+                @click="changeOrderStatus(order, '已收款')"
+                :disabled="updatingOrderId === order.orderId"
+                class="px-4 py-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white font-bold text-xs chamfer-sm transition-colors"
+              >
+                ✓ 確認收款
+              </button>
+
+              <button
+                v-if="order.status === '已收款'"
+                @click="changeOrderStatus(order, '已出貨')"
+                :disabled="updatingOrderId === order.orderId"
+                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs chamfer-sm transition-colors"
+              >
+                ➤ 標記已出貨
+              </button>
+
+              <button
+                v-if="order.status === '待核對付款' || order.status === '已收款'"
+                @click="changeOrderStatus(order, '已取消')"
+                :disabled="updatingOrderId === order.orderId"
+                class="px-4 py-2 bg-white/5 hover:bg-[#E60012] border border-white/20 hover:border-[#E60012] text-neutral-300 hover:text-white font-bold text-xs chamfer-sm transition-colors"
+              >
+                ✕ 取消訂單（回補庫存）
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 付款截圖放大檢視彈窗 (讀取私人資料夾) -->
+  <!-- ===================================================================== -->
+  <div v-if="receiptModalOpen" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm" @click.self="receiptModalOpen = false">
+    <div class="bg-[#121212] border border-[#E60012] max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-black border-b border-white/15 flex items-center justify-between text-white">
+        <div class="text-sm font-bold">
+          付款截圖核對 — <span class="font-tech text-[#E60012]">{{ receiptModalOrder?.orderId }}</span>
+          <span class="ml-2 text-xs text-neutral-400">{{ receiptModalOrder?.paymentMethod }} / MOP$ {{ formatPrice(receiptModalOrder?.totalAmount || 0) }}</span>
+        </div>
+        <button @click="receiptModalOpen = false" class="text-neutral-400 hover:text-white p-1">
+          <span v-html="getLucideSvg('x', 'w-5 h-5')"></span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-auto p-4 flex items-center justify-center bg-black/60 min-h-[300px]">
+        <div v-if="receiptImageLoading" class="text-neutral-400 font-tech text-sm">
+          LOADING PRIVATE RECEIPT FROM DRIVE...
+        </div>
+        <div v-else-if="receiptImageError" class="text-[#E60012] text-sm font-bold">
+          {{ receiptImageError }}
+        </div>
+        <img
+          v-else-if="receiptImageDataUrl"
+          :src="receiptImageDataUrl"
+          alt="付款截圖放大檢視"
+          class="max-w-full max-h-[75vh] object-contain border border-white/20"
+        />
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// =========================================================================
+// 分離式部署設定（上傳至 GitHub Pages / 靜態主機時請填入此網址）
+// 將 Google Apps Script 部署後的網頁應用程式網址 (.../exec) 貼入下方：
+// =========================================================================
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwSI8-1tLPxZZkRDO1Y_A2Hl0eIuHeySnIXInzLvFHZK91X9apO5onqL1KnrMCGLYG9/exec';
+
+const { createApp, ref, computed, onMounted } = Vue;
+
+createApp({
+  setup() {
+    const hasGasEmbedded = typeof google !== 'undefined' && google.script && google.script.run;
+    const hasGasApiUrl = Boolean(
+      GAS_API_URL &&
+      GAS_API_URL.indexOf('YOUR_GAS_WEB_APP_URL_HERE') === -1 &&
+      /^https?:\/\//i.test(GAS_API_URL.trim())
+    );
+    const isLocalPreview = !hasGasEmbedded && !hasGasApiUrl;
+
+    // 商店核心資料
+    const loading = ref(true);
+    const loadError = ref('');
+    const categories = ref([]);
+    const products = ref([]);
+    const settings = ref({
+      brandLogoFileId: '',
+      bankQrCodeFileId: '',
+      bankInfo: '',
+      mpayQrCodeFileId: '',
+      mpayInfo: ''
+    });
+
+    // 導航與篩選狀態
+    const gearPanelOpen = ref(true);
+    const selectedCategory = ref('ALL');
+    const expandedSpecs = ref({});
+    const cardQuantities = ref({});
+    const addedFeedback = ref({});
+
+    // 購物車與結帳狀態
+    const cart = ref([]);
+    const cartOpen = ref(false);
+    const checkoutOpen = ref(false);
+    const checkoutForm = ref({
+      paymentMethod: 'MPay',
+      name: '',
+      phone: '',
+      address: '',
+      receiptBase64: ''
+    });
+    const receiptMetaInfo = ref('');
+    const compressingReceipt = ref(false);
+    const submittingOrder = ref(false);
+    const checkoutError = ref('');
+    const orderSuccessResult = ref(null);
+    const receiptInput = ref(null);
+
+    // 後台管理狀態
+    const adminPasswordModalOpen = ref(false);
+    const adminPasswordInput = ref('');
+    const verifiedAdminPassword = ref('');
+    const adminAuthError = ref('');
+    const adminPanelOpen = ref(false);
+    const adminLoading = ref(false);
+    const adminOrders = ref([]);
+    const adminStatusFilter = ref('全部');
+    const updatingOrderId = ref('');
+    const syncingImages = ref(false);
+    const adminNotice = ref('');
+
+    // 付款截圖燈箱狀態
+    const receiptModalOpen = ref(false);
+    const receiptModalOrder = ref(null);
+    const receiptImageLoading = ref(false);
+    const receiptImageDataUrl = ref('');
+    const receiptImageError = ref('');
+
+    // =========================================================================
+    // 工具函式（同時支援 GAS 內嵌與 GitHub Pages 分離式 fetch API）
+    // =========================================================================
+    async function callGas(fnName, ...args) {
+      if (hasGasEmbedded) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(err => reject(new Error(err?.message || String(err))))
+            [fnName](...args);
+        });
+      }
+
+      if (hasGasApiUrl) {
+        const apiUrl = GAS_API_URL.trim();
+        let response;
+
+        if (fnName === 'getStorefrontData') {
+          const sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
+          response = await fetch(`${apiUrl}${sep}action=getStorefrontData&_t=${Date.now()}`, {
+            method: 'GET',
+            redirect: 'follow'
+          });
+        } else {
+          // 使用 text/plain 避免觸發瀏覽器 CORS OPTIONS preflight 請求
+          response = await fetch(apiUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify({
+              action: fnName,
+              args: args
+            })
+          });
+        }
+
+        if (!response.ok) {
+          throw new Error(`後端 API 回應錯誤 (HTTP ${response.status})`);
+        }
+
+        const rawText = await response.text();
+        try {
+          return JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error('無法解析後端 JSON 回應，請確認 GAS 部署權限已設為「所有人」且 GAS_API_URL 為 /exec 結尾網址。');
+        }
+      }
+
+      return handleLocalMock(fnName, args);
+    }
+
+    // 產生 Google Drive 公開圖片網址（主要端點 + 錯誤備援端點）
+    function getDriveImgUrl(fileId, size = 800) {
+      if (!fileId) return '';
+      return 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fileId) + '=w' + size;
+    }
+
+    function onDriveImgError(event, fileId, size = 800) {
+      const img = event.target;
+      if (!fileId || img.dataset.fallbackTried === '1') return;
+      img.dataset.fallbackTried = '1';
+      img.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w' + size;
+    }
+
+    // 安全渲染 Lucide 圖示為 inline SVG 字串（避免 Vue Virtual DOM 衝突）
+    function getLucideSvg(name, className = 'w-5 h-5') {
+      try {
+        if (window.lucide && window.lucide.icons && window.lucide.createElement) {
+          const pascalName = String(name || 'activity')
+            .trim()
+            .replace(/(^\w|[-_\s]\w)/g, m => m.replace(/[-_\s]/g, '').toUpperCase());
+          const iconDef = window.lucide.icons[pascalName] || window.lucide.icons.Activity;
+          if (iconDef) {
+            const el = window.lucide.createElement(iconDef);
+            el.setAttribute('class', className);
+            return el.outerHTML;
+          }
+        }
+      } catch (e) {
+        // Fallback below
+      }
+      return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`;
+    }
+
+    function normalizeSvgKey(val) {
+      return String(val || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+    }
+
+    function formatPrice(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? num.toLocaleString('en-US') : num.toFixed(2);
+    }
+
+    // =========================================================================
+    // 計算屬性
+    // =========================================================================
+    const filteredProducts = computed(() => {
+      if (selectedCategory.value === 'ALL') return products.value;
+      return products.value.filter(p => p.category === selectedCategory.value);
+    });
+
+    const activeCategorySubtitle = computed(() => {
+      if (selectedCategory.value === 'ALL') return 'ALL GEAR';
+      const found = categories.value.find(c => c.name === selectedCategory.value);
+      return found ? found.subtitle : '';
+    });
+
+    const cartTotalCount = computed(() => cart.value.reduce((sum, item) => sum + item.qty, 0));
+    const cartTotalAmount = computed(() => cart.value.reduce((sum, item) => sum + item.price * item.qty, 0));
+
+    const activeQrCodeFileId = computed(() => {
+      return checkoutForm.value.paymentMethod === 'MPay'
+        ? settings.value.mpayQrCodeFileId
+        : settings.value.bankQrCodeFileId;
+    });
+
+    const activePaymentInfo = computed(() => {
+      return checkoutForm.value.paymentMethod === 'MPay'
+        ? settings.value.mpayInfo
+        : settings.value.bankInfo;
+    });
+
+    const filteredAdminOrders = computed(() => {
+      if (adminStatusFilter.value === '全部') return adminOrders.value;
+      return adminOrders.value.filter(o => o.status === adminStatusFilter.value);
+    });
+
+    // =========================================================================
+    // 前台互動方法
+    // =========================================================================
+    async function loadStorefront() {
+      loading.value = true;
+      loadError.value = '';
+      try {
+        const res = await callGas('getStorefrontData');
+        if (!res || !res.success) {
+          throw new Error(res?.error || '取得商店資料失敗');
+        }
+        categories.value = res.categories || [];
+        products.value = res.products || [];
+        settings.value = res.settings || {};
+      } catch (err) {
+        loadError.value = err.message || String(err);
+      } finally {
+        loading.value = false;
+      }
+    }
+
+    function getCategoryCount(catName) {
+      return products.value.filter(p => p.category === catName).length;
+    }
+
+    function toggleGearPanel() {
+      gearPanelOpen.value = !gearPanelOpen.value;
+      if (gearPanelOpen.value) {
+        document.getElementById('gear-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function openGearSelector() {
+      gearPanelOpen.value = true;
+      document.getElementById('gear-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetToHome() {
+      selectedCategory.value = 'ALL';
+      gearPanelOpen.value = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectCategory(catName, shouldScroll = true) {
+      selectedCategory.value = catName;
+      if (shouldScroll) {
+        setTimeout(() => {
+          document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
+    }
+
+    function selectAllProducts() {
+      selectedCategory.value = 'ALL';
+      setTimeout(() => {
+        document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+
+    function toggleSpecs(productId) {
+      expandedSpecs.value[productId] = !expandedSpecs.value[productId];
+    }
+
+    function getProductStock(productId) {
+      const p = products.value.find(item => item.id === productId);
+      return p ? p.stock : 0;
+    }
+
+    function getInCartQty(productId) {
+      const found = cart.value.find(item => item.id === productId);
+      return found ? found.qty : 0;
+    }
+
+    function getRemainingStock(product) {
+      return Math.max(0, product.stock - getInCartQty(product.id));
+    }
+
+    function getCardQty(productId) {
+      return cardQuantities.value[productId] || 1;
+    }
+
+    function decrementCardQty(productId) {
+      const cur = getCardQty(productId);
+      if (cur > 1) cardQuantities.value[productId] = cur - 1;
+    }
+
+    function incrementCardQty(product) {
+      const cur = getCardQty(product.id);
+      const maxAvail = getRemainingStock(product);
+      if (cur < maxAvail) {
+        cardQuantities.value[product.id] = cur + 1;
+      }
+    }
+
+    function addToCart(product) {
+      const remaining = getRemainingStock(product);
+      if (remaining <= 0) return;
+
+      const qtyToAdd = Math.min(getCardQty(product.id), remaining);
+      const existing = cart.value.find(item => item.id === product.id);
+      if (existing) {
+        existing.qty += qtyToAdd;
+      } else {
+        cart.value.push({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          imageFileId: product.imageFileId,
+          qty: qtyToAdd
+        });
+      }
+
+      // 重設卡片選擇數量為 1 並顯示微回饋
+      cardQuantities.value[product.id] = 1;
+      addedFeedback.value[product.id] = true;
+      setTimeout(() => {
+        addedFeedback.value[product.id] = false;
+      }, 1200);
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = cart.value.findIndex(item => item.id === productId);
+      if (idx === -1) return;
+      const item = cart.value[idx];
+      const maxStock = getProductStock(productId);
+      const nextQty = item.qty + delta;
+
+      if (nextQty <= 0) {
+        cart.value.splice(idx, 1);
+      } else if (nextQty <= maxStock) {
+        item.qty = nextQty;
+      }
+    }
+
+    function removeFromCart(productId) {
+      cart.value = cart.value.filter(item => item.id !== productId);
+    }
+
+    // =========================================================================
+    // 結帳與 Canvas 圖片壓縮
+    // =========================================================================
+    function openCheckoutModal() {
+      if (cart.value.length === 0) return;
+      cartOpen.value = false;
+      checkoutError.value = '';
+      orderSuccessResult.value = null;
+      checkoutOpen.value = true;
+    }
+
+    function closeCheckoutModal() {
+      checkoutOpen.value = false;
+      if (orderSuccessResult.value) {
+        orderSuccessResult.value = null;
+      }
+    }
+
+    function handleReceiptUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      checkoutError.value = '';
+      compressingReceipt.value = true;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxWidth = 1200;
+            let targetWidth = img.width;
+            let targetHeight = img.height;
+
+            if (targetWidth > maxWidth) {
+              const ratio = maxWidth / targetWidth;
+              targetWidth = maxWidth;
+              targetHeight = Math.round(img.height * ratio);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, targetWidth, targetHeight);
+            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            const approxKb = Math.round((compressedDataUrl.length * 3) / 4 / 1024);
+
+            checkoutForm.value.receiptBase64 = compressedDataUrl;
+            receiptMetaInfo.value = `${targetWidth}×${targetHeight}px, ~${approxKb} KB`;
+          } catch (err) {
+            checkoutError.value = '圖片處理失敗，請換一張圖片重試。';
+          } finally {
+            compressingReceipt.value = false;
+          }
+        };
+        img.onerror = () => {
+          checkoutError.value = '無法讀取此圖片檔案，請改用 JPG 或 PNG 格式。';
+          compressingReceipt.value = false;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitOrderAction() {
+      checkoutError.value = '';
+      if (!checkoutForm.value.name || !checkoutForm.value.phone || !checkoutForm.value.address) {
+        checkoutError.value = '請完整填寫顧客姓名、聯絡電話與收貨地址。';
+        return;
+      }
+      if (!checkoutForm.value.receiptBase64) {
+        checkoutError.value = '請先上傳付款截圖再送出訂單。';
+        return;
+      }
+
+      submittingOrder.value = true;
+      try {
+        const payload = {
+          name: checkoutForm.value.name,
+          phone: checkoutForm.value.phone,
+          address: checkoutForm.value.address,
+          paymentMethod: checkoutForm.value.paymentMethod,
+          receiptBase64: checkoutForm.value.receiptBase64,
+          items: cart.value.map(i => ({ id: i.id, qty: i.qty }))
+        };
+
+        const res = await callGas('submitOrder', payload);
+        if (!res || !res.success) {
+          throw new Error(res?.error || '建立訂單失敗');
+        }
+
+        orderSuccessResult.value = res;
+        cart.value = [];
+        checkoutForm.value.receiptBase64 = '';
+        receiptMetaInfo.value = '';
+        await loadStorefront(); // 立即更新前台庫存
+      } catch (err) {
+        checkoutError.value = err.message || String(err);
+      } finally {
+        submittingOrder.value = false;
+      }
+    }
+
+    // =========================================================================
+    // 後台管理方法
+    // =========================================================================
+    function openAdminGate() {
+      adminAuthError.value = '';
+      if (verifiedAdminPassword.value) {
+        adminPanelOpen.value = true;
+        refreshAdminOrders();
+        return;
+      }
+      adminPasswordInput.value = '';
+      adminPasswordModalOpen.value = true;
+    }
+
+    async function loginAdmin() {
+      adminAuthError.value = '';
+      if (!adminPasswordInput.value) {
+        adminAuthError.value = '請輸入管理員密碼';
+        return;
+      }
+      adminLoading.value = true;
+      try {
+        const res = await callGas('adminLoginAndFetchOrders', adminPasswordInput.value);
+        if (!res || !res.success) {
+          throw new Error(res?.error || '密碼驗證失敗');
+        }
+        verifiedAdminPassword.value = adminPasswordInput.value;
+        adminOrders.value = res.orders || [];
+        adminPasswordModalOpen.value = false;
+        adminPanelOpen.value = true;
+      } catch (err) {
+        adminAuthError.value = err.message || String(err);
+      } finally {
+        adminLoading.value = false;
+      }
+    }
+
+    async function refreshAdminOrders() {
+      if (!verifiedAdminPassword.value) return;
+      adminLoading.value = true;
+      try {
+        const res = await callGas('adminLoginAndFetchOrders', verifiedAdminPassword.value);
+        if (res && res.success) {
+          adminOrders.value = res.orders || [];
+        } else {
+          adminNotice.value = res?.error || '無法更新訂單';
+        }
+      } catch (err) {
+        adminNotice.value = err.message || String(err);
+      } finally {
+        adminLoading.value = false;
+      }
+    }
+
+    function countOrdersByStatus(st) {
+      if (st === '全部') return adminOrders.value.length;
+      return adminOrders.value.filter(o => o.status === st).length;
+    }
+
+    async function viewReceiptScreenshot(order) {
+      receiptModalOrder.value = order;
+      receiptImageDataUrl.value = '';
+      receiptImageError.value = '';
+      receiptImageLoading.value = true;
+      receiptModalOpen.value = true;
+
+      try {
+        const res = await callGas('getAdminReceiptImage', verifiedAdminPassword.value, order.receiptFileId);
+        if (!res || !res.success) {
+          throw new Error(res?.error || '讀取截圖失敗');
+        }
+        receiptImageDataUrl.value = res.dataUrl;
+      } catch (err) {
+        receiptImageError.value = err.message || String(err);
+      } finally {
+        receiptImageLoading.value = false;
+      }
+    }
+
+    async function changeOrderStatus(order, newStatus) {
+      if (newStatus === '已取消') {
+        const ok = window.confirm(`確定要取消訂單 ${order.orderId} 嗎？系統將自動回補商品庫存。`);
+        if (!ok) return;
+      }
+      updatingOrderId.value = order.orderId;
+      adminNotice.value = '';
+      try {
+        const res = await callGas('updateOrderStatus', verifiedAdminPassword.value, order.orderId, newStatus);
+        if (!res || !res.success) {
+          throw new Error(res?.error || '更新訂單狀態失敗');
+        }
+        order.status = newStatus;
+        if (newStatus === '已取消') {
+          adminNotice.value = `訂單 ${order.orderId} 已取消，並自動回補 ${res.restoredCount || 0} 件商品庫存。`;
+          await loadStorefront();
+        } else {
+          adminNotice.value = `訂單 ${order.orderId} 狀態已更新為「${newStatus}」。`;
+        }
+      } catch (err) {
+        adminNotice.value = '操作失敗：' + (err.message || String(err));
+      } finally {
+        updatingOrderId.value = '';
+      }
+    }
+
+    async function syncDriveImagesAction() {
+      syncingImages.value = true;
+      adminNotice.value = '';
+      try {
+        const res = await callGas('adminSyncDriveImages', verifiedAdminPassword.value);
+        if (!res || !res.success) {
+          throw new Error(res?.error || '同步 Drive 商品圖失敗');
+        }
+        adminNotice.value = res.message || '圖片同步完成！';
+        await loadStorefront();
+      } catch (err) {
+        adminNotice.value = '同步失敗：' + (err.message || String(err));
+      } finally {
+        syncingImages.value = false;
+      }
+    }
+
+    function closeAdminPanel() {
+      adminPanelOpen.value = false;
+      adminNotice.value = '';
+    }
+
+    // =========================================================================
+    // 本機離線預覽模擬資料（僅在非 GAS 環境啟用）
+    // =========================================================================
+    function handleLocalMock(fnName, args) {
+      if (fnName === 'getStorefrontData') {
+        return {
+          success: true,
+          categories: [
+            { name: '君子球', subtitle: 'TCHOUKBALL', iconType: 'svg', iconContent: 'tchoukball', order: 1 },
+            { name: '跳繩', subtitle: 'JUMP ROPE', iconType: 'svg', iconContent: 'jumprope', order: 2 },
+            { name: '護具', subtitle: 'PROTECTIVE GEAR', iconType: 'svg', iconContent: 'shield', order: 3 },
+            { name: '跑步', subtitle: 'RUNNING', iconType: 'lucide', iconContent: 'footprints', order: 4 },
+            { name: '重訓健身', subtitle: 'TRAINING', iconType: 'lucide', iconContent: 'dumbbell', order: 5 }
+          ],
+          products: [
+            {
+              id: 'TB-001',
+              category: '君子球',
+              name: 'SOUL APEX 碳纖強化君子球網框',
+              price: 1480,
+              stock: 8,
+              imageFileId: '',
+              specs: '框架尺寸：100 × 100 cm 國際標準比賽規格\n材質：高強度航太鋁合金＋抗衝擊彈力網\n角度調節：50°–65° 快速卡榫鎖定\n重量：11.5 kg（附防滑地面固定墊）'
+            },
+            {
+              id: 'JR-001',
+              category: '跳繩',
+              name: 'SOUL VELOCITY 雙軸承競速鋼絲跳繩',
+              price: 180,
+              stock: 15,
+              imageFileId: '',
+              specs: '手柄材質：CNC 陽極氧化鋁合金＋防滑滾花\n軸承系統：360° 雙精密高速滾珠軸承\n繩體規格：2.5 mm TPU 包膠鋼絲繩（長 3m 可調）\n重量：145 g'
+            },
+            {
+              id: 'PG-001',
+              category: '護具',
+              name: 'SOUL ARMOR 蜂窩防撞機能護膝 (一對)',
+              price: 220,
+              stock: 0,
+              imageFileId: '',
+              specs: '防護結構：10 mm 高密度 EVA 蜂窩緩衝塊\n面料材質：82% 錦綸 + 18% 萊卡高彈透氣針織\n防滑設計：雙波浪矽膠防滑條'
+            }
+          ],
+          settings: {
+            brandLogoFileId: '',
+            bankQrCodeFileId: '',
+            bankInfo: '中國銀行澳門分行 (BOC)\n戶名：SOUL SPORTS\n帳號：0000-0000-0000-000',
+            mpayQrCodeFileId: '',
+            mpayInfo: 'MPay 商戶名稱：SOUL SPORTS\n請掃描上方 QR Code 付款並上傳截圖'
+          }
+        };
+      }
+      if (fnName === 'adminLoginAndFetchOrders') {
+        if (args[0] !== 'soul2026') return { success: false, error: '管理員密碼錯誤（預覽預設密碼：soul2026）' };
+        return {
+          success: true,
+          orders: [
+            {
+              orderId: 'SOUL-20261210-101',
+              timestamp: '2026-12-10 14:30:00',
+              customerName: '陳大文',
+              phone: '66881234',
+              address: '澳門高士德大馬路 88 號',
+              itemsSummary: '[TB-001] SOUL APEX 碳纖強化君子球網框 x1 (MOP$1480)',
+              totalAmount: 1480,
+              paymentMethod: 'MPay',
+              receiptFileId: '',
+              status: '待核對付款'
+            }
+          ]
+        };
+      }
+      if (fnName === 'submitOrder') {
+        return { success: true, orderId: 'SOUL-PREVIEW-999', totalAmount: cartTotalAmount.value };
+      }
+      return { success: true, message: '本機預覽模式操作成功' };
+    }
+
+    onMounted(() => {
+      loadStorefront();
+    });
+
+    return {
+      isLocalPreview,
+      loading,
+      loadError,
+      categories,
+      products,
+      settings,
+      gearPanelOpen,
+      selectedCategory,
+      expandedSpecs,
+      addedFeedback,
+      cart,
+      cartOpen,
+      checkoutOpen,
+      checkoutForm,
+      receiptMetaInfo,
+      compressingReceipt,
+      submittingOrder,
+      checkoutError,
+      orderSuccessResult,
+      receiptInput,
+      adminPasswordModalOpen,
+      adminPasswordInput,
+      adminAuthError,
+      adminPanelOpen,
+      adminLoading,
+      adminOrders,
+      adminStatusFilter,
+      updatingOrderId,
+      syncingImages,
+      adminNotice,
+      receiptModalOpen,
+      receiptModalOrder,
+      receiptImageLoading,
+      receiptImageDataUrl,
+      receiptImageError,
+      filteredProducts,
+      activeCategorySubtitle,
+      cartTotalCount,
+      cartTotalAmount,
+      activeQrCodeFileId,
+      activePaymentInfo,
+      filteredAdminOrders,
+      loadStorefront,
+      getDriveImgUrl,
+      onDriveImgError,
+      getLucideSvg,
+      normalizeSvgKey,
+      formatPrice,
+      getCategoryCount,
+      toggleGearPanel,
+      openGearSelector,
+      resetToHome,
+      selectCategory,
+      selectAllProducts,
+      toggleSpecs,
+      getProductStock,
+      getInCartQty,
+      getRemainingStock,
+      getCardQty,
+      decrementCardQty,
+      incrementCardQty,
+      addToCart,
+      updateCartQty,
+      removeFromCart,
+      openCheckoutModal,
+      closeCheckoutModal,
+      handleReceiptUpload,
+      submitOrderAction,
+      openAdminGate,
+      loginAdmin,
+      refreshAdminOrders,
+      countOrdersByStatus,
+      viewReceiptScreenshot,
+      changeOrderStatus,
+      syncDriveImagesAction,
+      closeAdminPanel
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
