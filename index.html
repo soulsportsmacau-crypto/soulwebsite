@@ -326,26 +326,51 @@
   <main id="products-section" class="flex-1 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
 
-      <!-- 麵包屑導航與快速切換列 -->
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 mb-8 border-b border-neutral-200">
-        <!-- 麵包屑 -->
-        <div class="flex items-center flex-wrap gap-2 text-sm">
-          <button
-            @click="openGearSelector"
-            class="font-bold text-neutral-500 hover:text-[#E60012] transition-colors flex items-center gap-1"
-          >
-            <span>裝備</span>
-          </button>
-          <span class="text-neutral-300 font-tech">/</span>
-          <span class="font-bold text-neutral-900 text-base sm:text-lg flex items-center gap-2">
-            <span>{{ selectedCategory === 'ALL' ? '全部商品' : selectedCategory }}</span>
-            <span v-if="activeCategorySubtitle" class="font-tech text-xs px-2 py-0.5 bg-[#0A0A0A] text-white uppercase tracking-wider">
-              {{ activeCategorySubtitle }}
+      <!-- 麵包屑導航與快速切換列 + 右側檢視模式 (10/20/30格) -->
+      <div class="flex flex-col gap-4 pb-6 mb-8 border-b border-neutral-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- 麵包屑 -->
+          <div class="flex items-center flex-wrap gap-2 text-sm">
+            <button
+              @click="openGearSelector"
+              class="font-bold text-neutral-500 hover:text-[#E60012] transition-colors flex items-center gap-1"
+            >
+              <span>裝備</span>
+            </button>
+            <span class="text-neutral-300 font-tech">/</span>
+            <span class="font-bold text-neutral-900 text-base sm:text-lg flex items-center gap-2">
+              <span>{{ selectedCategory === 'ALL' ? '全部商品' : selectedCategory }}</span>
+              <span v-if="activeCategorySubtitle" class="font-tech text-xs px-2 py-0.5 bg-[#0A0A0A] text-white uppercase tracking-wider">
+                {{ activeCategorySubtitle }}
+              </span>
             </span>
-          </span>
-          <span class="text-xs font-tech text-neutral-400 ml-1">
-            ({{ filteredProducts.length }} 款裝備)
-          </span>
+            <span class="text-xs font-tech text-neutral-400 ml-1">
+              ({{ filteredCards.length }} 款裝備)
+            </span>
+          </div>
+
+          <!-- 右側檢視模式切換 (10格 / 20格 / 30格) -->
+          <div class="flex items-center gap-2 self-start sm:self-auto">
+            <span class="font-tech text-[11px] font-bold tracking-wider text-neutral-500 uppercase">每頁顯示</span>
+            <div class="inline-flex border border-neutral-300 bg-[#F3F4F6] p-0.5">
+              <button
+                v-for="size in [10, 20, 30]"
+                :key="'view-' + size"
+                @click="setPageSize(size)"
+                :class="[
+                  'px-2.5 py-1 text-xs font-tech font-bold transition-all',
+                  pageSize === size
+                    ? 'bg-[#0A0A0A] text-white shadow-sm'
+                    : 'text-neutral-600 hover:text-[#E60012]'
+                ]"
+              >
+                {{ size }}格
+              </button>
+            </div>
+            <span v-if="totalPages > 1" class="font-tech text-xs text-neutral-500 ml-1">
+              {{ currentPage }}/{{ totalPages }} 頁
+            </span>
+          </div>
         </div>
 
         <!-- 水平滑動快速切換標籤 -->
@@ -392,7 +417,7 @@
       </div>
 
       <!-- 無商品狀態 -->
-      <div v-else-if="filteredProducts.length === 0" class="bg-[#F3F4F6] py-16 px-6 text-center rounded-sm border border-neutral-200">
+      <div v-else-if="filteredCards.length === 0" class="bg-[#F3F4F6] py-16 px-6 text-center rounded-sm border border-neutral-200">
         <p class="font-tech text-sm tracking-widest text-neutral-400 uppercase mb-2">NO EQUIPMENT FOUND</p>
         <p class="text-lg font-bold text-neutral-700 mb-5">此運動分類目前尚無上架商品</p>
         <button @click="selectAllProducts" class="px-6 py-2.5 bg-[#0A0A0A] hover:bg-[#E60012] text-white text-sm font-bold transition-colors chamfer-btn">
@@ -400,154 +425,234 @@
         </button>
       </div>
 
-      <!-- 商品卡片網格 -->
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-7">
-        <article
-          v-for="product in filteredProducts"
-          :key="product.id"
-          class="group bg-white border border-neutral-200 hover:border-[#0A0A0A] transition-all duration-300 flex flex-col justify-between shadow-sm hover:shadow-xl"
-        >
-          <!-- 上半部：圖片與資訊 -->
-          <div>
-            <!-- 商品圖片區 (冷調淺灰 #F3F4F6) -->
-            <div class="relative aspect-[4/3] bg-[#F3F4F6] overflow-hidden border-b border-neutral-200">
-              <img
-                v-if="product.imageFileId"
-                :src="getDriveImgUrl(product.imageFileId, 900)"
-                @error="onDriveImgError($event, product.imageFileId, 900)"
-                :alt="product.name"
-                class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-              />
-              <!-- 尚無圖片時的科技感佔位圖 -->
-              <div v-else class="w-full h-full flex flex-col items-center justify-center text-neutral-400 p-6">
-                <span class="font-tech font-bold italic text-3xl text-neutral-300 tracking-widest">SOUL</span>
-                <span class="font-tech text-[11px] tracking-[0.2em] uppercase mt-1">{{ product.id }}</span>
-              </div>
-
-              <!-- 左上角分類標籤 -->
-              <span class="absolute top-3 left-3 bg-[#0A0A0A]/90 text-white text-[11px] font-bold px-2.5 py-1 chamfer-sm tracking-wide">
-                {{ product.category }}
-              </span>
-
-              <!-- 右上角庫存狀態 -->
-              <span
-                v-if="product.stock > 0"
-                :class="[
-                  'absolute top-3 right-3 text-[11px] font-tech font-bold px-2 py-0.5 rounded-sm',
-                  product.stock <= 5 ? 'bg-amber-500 text-black' : 'bg-white/90 text-neutral-800 border border-neutral-200'
-                ]"
-              >
-                庫存 {{ product.stock }}
-              </span>
-
-              <!-- 售罄遮罩 -->
-              <div v-if="product.stock === 0" class="absolute inset-0 bg-black/65 backdrop-blur-[1px] flex items-center justify-center">
-                <div class="border-2 border-[#E60012] bg-[#0A0A0A]/90 px-5 py-2 chamfer-btn">
-                  <span class="font-tech font-bold tracking-[0.25em] text-white text-sm">SOLD OUT / 已售罄</span>
+      <!-- 商品卡片網格 (同款多色合併顯示 + 分頁) -->
+      <template v-else>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-7">
+          <article
+            v-for="card in paginatedCards"
+            :key="card.cardKey"
+            class="group bg-white border border-neutral-200 hover:border-[#0A0A0A] transition-all duration-300 flex flex-col justify-between shadow-sm hover:shadow-xl"
+          >
+            <!-- 上半部：圖片與資訊 -->
+            <div>
+              <!-- 商品圖片區 (冷調淺灰 #F3F4F6，隨所選顏色切換圖片) -->
+              <div class="relative aspect-[4/3] bg-[#F3F4F6] overflow-hidden border-b border-neutral-200">
+                <img
+                  v-if="getActiveVariant(card).imageFileId"
+                  :key="getActiveVariant(card).id + '-' + getActiveVariant(card).imageFileId"
+                  :src="getDriveImgUrl(getActiveVariant(card).imageFileId, 900)"
+                  @error="onDriveImgError($event, getActiveVariant(card).imageFileId, 900)"
+                  :alt="getActiveVariant(card).name + (getActiveVariant(card).colorName ? ' ' + getActiveVariant(card).colorName : '')"
+                  class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                />
+                <!-- 尚無圖片時的科技感佔位圖 -->
+                <div v-else class="w-full h-full flex flex-col items-center justify-center text-neutral-400 p-6">
+                  <span class="font-tech font-bold italic text-3xl text-neutral-300 tracking-widest">SOUL</span>
+                  <span class="font-tech text-[11px] tracking-[0.2em] uppercase mt-1">{{ getActiveVariant(card).id }}</span>
                 </div>
-              </div>
-            </div>
 
-            <!-- 商品名稱、價格、規格 -->
-            <div class="p-5">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="font-tech text-[11px] text-neutral-400 tracking-widest uppercase">
-                  ID // {{ product.id }}
+                <!-- 左上角分類標籤 -->
+                <span class="absolute top-3 left-3 bg-[#0A0A0A]/90 text-white text-[11px] font-bold px-2.5 py-1 chamfer-sm tracking-wide">
+                  {{ card.category }}
                 </span>
-                <span v-if="getInCartQty(product.id) > 0" class="text-[11px] font-bold text-[#E60012]">
-                  購物車已有 {{ getInCartQty(product.id) }} 件
-                </span>
-              </div>
 
-              <h2 class="text-lg font-bold text-neutral-900 leading-snug mb-2 group-hover:text-[#E60012] transition-colors">
-                {{ product.name }}
-              </h2>
-
-              <!-- 價格 (速度紅 #E60012) -->
-              <div class="flex items-baseline gap-1.5 mb-3">
-                <span class="font-tech font-bold text-xs text-[#E60012]">MOP$</span>
-                <span class="font-tech font-bold text-2xl text-[#E60012] tracking-tight">
-                  {{ formatPrice(product.price) }}
-                </span>
-              </div>
-
-              <!-- 規格與解說 (支援展開查看完整規格) -->
-              <div v-if="product.specs" class="bg-[#F3F4F6] p-3 border-l-2 border-neutral-300">
-                <div
+                <!-- 右上角庫存狀態 -->
+                <span
+                  v-if="getActiveVariant(card).stock > 0"
                   :class="[
-                    'text-xs text-neutral-700 leading-relaxed whitespace-pre-line',
-                    expandedSpecs[product.id] ? '' : 'line-clamp-2'
+                    'absolute top-3 right-3 text-[11px] font-tech font-bold px-2 py-0.5 rounded-sm',
+                    getActiveVariant(card).stock <= 5 ? 'bg-amber-500 text-black' : 'bg-white/90 text-neutral-800 border border-neutral-200'
                   ]"
                 >
-                  {{ product.specs }}
+                  庫存 {{ getActiveVariant(card).stock }}
+                </span>
+
+                <!-- 售罄遮罩 -->
+                <div v-if="getActiveVariant(card).stock === 0" class="absolute inset-0 bg-black/65 backdrop-blur-[1px] flex items-center justify-center">
+                  <div class="border-2 border-[#E60012] bg-[#0A0A0A]/90 px-5 py-2 chamfer-btn">
+                    <span class="font-tech font-bold tracking-[0.25em] text-white text-sm">SOLD OUT / 已售罄</span>
+                  </div>
                 </div>
-                <button
-                  @click="toggleSpecs(product.id)"
-                  class="mt-2 text-[11px] font-bold text-[#0A0A0A] hover:text-[#E60012] flex items-center gap-1 transition-colors"
-                >
-                  <span>{{ expandedSpecs[product.id] ? '收合規格參數' : '展開完整規格參數' }}</span>
-                  <span class="font-tech text-[#E60012]">{{ expandedSpecs[product.id] ? '[-]' : '[+]' }}</span>
-                </button>
+              </div>
+
+              <!-- 商品名稱、價格、顏色切換、規格 -->
+              <div class="p-5">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="font-tech text-[11px] text-neutral-400 tracking-widest uppercase">
+                    ID // {{ getActiveVariant(card).id }}
+                  </span>
+                  <span v-if="getInCartQty(getActiveVariant(card).id) > 0" class="text-[11px] font-bold text-[#E60012]">
+                    此款車內已有 {{ getInCartQty(getActiveVariant(card).id) }} 件
+                  </span>
+                </div>
+
+                <h2 class="text-lg font-bold text-neutral-900 leading-snug mb-2 group-hover:text-[#E60012] transition-colors">
+                  {{ getActiveVariant(card).name }}
+                </h2>
+
+                <!-- 價格 (速度紅 #E60012) -->
+                <div class="flex items-baseline gap-1.5 mb-3">
+                  <span class="font-tech font-bold text-xs text-[#E60012]">MOP$</span>
+                  <span class="font-tech font-bold text-2xl text-[#E60012] tracking-tight">
+                    {{ formatPrice(getActiveVariant(card).price) }}
+                  </span>
+                </div>
+
+                <!-- 同款多色按鈕切換區 -->
+                <div v-if="card.variants.length > 1 || getActiveVariant(card).colorName" class="mb-3.5">
+                  <div class="text-[11px] font-bold text-neutral-500 mb-1.5 flex items-center justify-between">
+                    <span>顏色規格：<strong class="text-neutral-900">{{ getActiveVariant(card).colorName || '標準款' }}</strong></span>
+                    <span v-if="card.variants.length > 1" class="font-tech text-neutral-400">{{ card.variants.length }} 色可選</span>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      v-for="variant in card.variants"
+                      :key="variant.id"
+                      type="button"
+                      @click="selectVariant(card, variant)"
+                      :class="[
+                        'px-2.5 py-1 text-xs font-bold border transition-all flex items-center gap-1.5 chamfer-sm',
+                        getActiveVariant(card).id === variant.id
+                          ? 'bg-[#0A0A0A] text-white border-[#E60012] shadow-sm'
+                          : variant.stock === 0
+                            ? 'bg-neutral-100 text-neutral-400 border-neutral-200 line-through opacity-75 hover:opacity-100'
+                            : 'bg-[#F3F4F6] text-neutral-800 border-neutral-300 hover:border-[#0A0A0A]'
+                      ]"
+                    >
+                      <span
+                        v-if="resolveColorSwatch(variant)"
+                        class="w-3 h-3 rounded-full border border-black/25 shrink-0"
+                        :style="{ backgroundColor: resolveColorSwatch(variant) }"
+                      ></span>
+                      <span>{{ variant.colorName || variant.id }}</span>
+                      <span v-if="variant.stock === 0" class="text-[10px] text-[#E60012] no-underline">(缺貨)</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 規格與解說 (支援展開查看完整規格) -->
+                <div v-if="getActiveVariant(card).specs" class="bg-[#F3F4F6] p-3 border-l-2 border-neutral-300">
+                  <div
+                    :class="[
+                      'text-xs text-neutral-700 leading-relaxed whitespace-pre-line',
+                      expandedSpecs[getActiveVariant(card).id] ? '' : 'line-clamp-2'
+                    ]"
+                  >
+                    {{ getActiveVariant(card).specs }}
+                  </div>
+                  <button
+                    @click="toggleSpecs(getActiveVariant(card).id)"
+                    class="mt-2 text-[11px] font-bold text-[#0A0A0A] hover:text-[#E60012] flex items-center gap-1 transition-colors"
+                  >
+                    <span>{{ expandedSpecs[getActiveVariant(card).id] ? '收合規格參數' : '展開完整規格參數' }}</span>
+                    <span class="font-tech text-[#E60012]">{{ expandedSpecs[getActiveVariant(card).id] ? '[-]' : '[+]' }}</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- 下半部：數量選擇器 + 斜切加入購物車按鈕 -->
-          <div class="px-5 pb-5 pt-2">
-            <div v-if="product.stock > 0" class="flex items-stretch gap-2.5">
-              <!-- 數量選擇器 (- 1 +) -->
-              <div class="flex items-center border border-neutral-300 bg-[#F3F4F6] shrink-0">
+            <!-- 下半部：數量選擇器 + 斜切加入購物車按鈕 -->
+            <div class="px-5 pb-5 pt-2">
+              <div v-if="getActiveVariant(card).stock > 0" class="flex items-stretch gap-2.5">
+                <!-- 數量選擇器 (- 1 +) -->
+                <div class="flex items-center border border-neutral-300 bg-[#F3F4F6] shrink-0">
+                  <button
+                    @click="decrementCardQty(getActiveVariant(card).id)"
+                    :disabled="getCardQty(getActiveVariant(card).id) <= 1"
+                    class="w-9 h-11 flex items-center justify-center font-tech font-bold text-lg text-neutral-700 hover:bg-neutral-200 disabled:opacity-35 transition-colors"
+                    aria-label="減少數量"
+                  >
+                    -
+                  </button>
+                  <span class="w-9 text-center font-tech font-bold text-sm text-neutral-900 select-none">
+                    {{ getCardQty(getActiveVariant(card).id) }}
+                  </span>
+                  <button
+                    @click="incrementCardQty(getActiveVariant(card))"
+                    :disabled="getCardQty(getActiveVariant(card).id) >= getRemainingStock(getActiveVariant(card))"
+                    class="w-9 h-11 flex items-center justify-center font-tech font-bold text-lg text-neutral-700 hover:bg-neutral-200 disabled:opacity-35 transition-colors"
+                    aria-label="增加數量"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <!-- 斜切造型加入購物車按鈕 -->
                 <button
-                  @click="decrementCardQty(product.id)"
-                  :disabled="getCardQty(product.id) <= 1"
-                  class="w-9 h-11 flex items-center justify-center font-tech font-bold text-lg text-neutral-700 hover:bg-neutral-200 disabled:opacity-35 transition-colors"
-                  aria-label="減少數量"
+                  @click="addToCart(getActiveVariant(card))"
+                  :disabled="getRemainingStock(getActiveVariant(card)) <= 0"
+                  :class="[
+                    'flex-1 h-11 px-4 font-bold text-sm tracking-wide transition-all chamfer-btn flex items-center justify-center gap-2',
+                    addedFeedback[getActiveVariant(card).id]
+                      ? 'bg-[#0A0A0A] text-white'
+                      : getRemainingStock(getActiveVariant(card)) <= 0
+                        ? 'bg-neutral-300 text-neutral-500 cursor-not-allowed'
+                        : 'bg-[#E60012] hover:bg-[#C2000F] text-white shadow-md hover:shadow-lg active:scale-[0.98]'
+                  ]"
                 >
-                  -
-                </button>
-                <span class="w-9 text-center font-tech font-bold text-sm text-neutral-900 select-none">
-                  {{ getCardQty(product.id) }}
-                </span>
-                <button
-                  @click="incrementCardQty(product)"
-                  :disabled="getCardQty(product.id) >= getRemainingStock(product)"
-                  class="w-9 h-11 flex items-center justify-center font-tech font-bold text-lg text-neutral-700 hover:bg-neutral-200 disabled:opacity-35 transition-colors"
-                  aria-label="增加數量"
-                >
-                  +
+                  <span v-if="addedFeedback[getActiveVariant(card).id]">已加入購物車 ✓</span>
+                  <span v-else-if="getRemainingStock(getActiveVariant(card)) <= 0">已達庫存上限</span>
+                  <span v-else>加入購物車</span>
                 </button>
               </div>
 
-              <!-- 斜切造型加入購物車按鈕 -->
+              <!-- 庫存為 0 時顯示已售罄 -->
               <button
-                @click="addToCart(product)"
-                :disabled="getRemainingStock(product) <= 0"
-                :class="[
-                  'flex-1 h-11 px-4 font-bold text-sm tracking-wide transition-all chamfer-btn flex items-center justify-center gap-2',
-                  addedFeedback[product.id]
-                    ? 'bg-[#0A0A0A] text-white'
-                    : getRemainingStock(product) <= 0
-                      ? 'bg-neutral-300 text-neutral-500 cursor-not-allowed'
-                      : 'bg-[#E60012] hover:bg-[#C2000F] text-white shadow-md hover:shadow-lg active:scale-[0.98]'
-                ]"
+                v-else
+                disabled
+                class="w-full h-11 bg-neutral-200 text-neutral-500 font-bold text-sm tracking-widest cursor-not-allowed chamfer-btn"
               >
-                <span v-if="addedFeedback[product.id]">已加入購物車 ✓</span>
-                <span v-else-if="getRemainingStock(product) <= 0">已達庫存上限</span>
-                <span v-else>加入購物車</span>
+                已售罄
               </button>
             </div>
+          </article>
+        </div>
 
-            <!-- 庫存為 0 時顯示已售罄 -->
+        <!-- 分頁控制列（超過單頁顯示上限時出現上一頁 / 頁碼 / 下一頁） -->
+        <div
+          v-if="totalPages > 1"
+          class="mt-10 pt-6 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-4"
+        >
+          <div class="text-xs font-tech text-neutral-500">
+            顯示第 <strong class="text-neutral-900">{{ pageRangeInfo.start }} - {{ pageRangeInfo.end }}</strong> 款，共 <strong class="text-neutral-900">{{ pageRangeInfo.total }}</strong> 款裝備（每頁 {{ pageSize }} 格）
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap justify-center">
             <button
-              v-else
-              disabled
-              class="w-full h-11 bg-neutral-200 text-neutral-500 font-bold text-sm tracking-widest cursor-not-allowed chamfer-btn"
+              @click="goToPage(currentPage - 1)"
+              :disabled="currentPage <= 1"
+              class="px-3.5 py-2 text-xs font-bold border border-neutral-300 bg-white hover:border-[#0A0A0A] disabled:opacity-35 disabled:cursor-not-allowed chamfer-sm transition-colors"
             >
-              已售罄
+              ← 上一頁
+            </button>
+
+            <template v-for="(p, idx) in visiblePageNumbers" :key="'pg-' + idx + '-' + p">
+              <span v-if="p === '...'" class="px-2 font-tech text-xs text-neutral-400">...</span>
+              <button
+                v-else
+                @click="goToPage(p)"
+                :class="[
+                  'min-w-[36px] h-9 px-2.5 text-xs font-tech font-bold border transition-all chamfer-sm',
+                  currentPage === p
+                    ? 'bg-[#E60012] text-white border-[#E60012] shadow-sm'
+                    : 'bg-[#F3F4F6] text-neutral-700 border-transparent hover:border-[#0A0A0A]'
+                ]"
+              >
+                {{ p }}
+              </button>
+            </template>
+
+            <button
+              @click="goToPage(currentPage + 1)"
+              :disabled="currentPage >= totalPages"
+              class="px-3.5 py-2 text-xs font-bold border border-neutral-300 bg-white hover:border-[#0A0A0A] disabled:opacity-35 disabled:cursor-not-allowed chamfer-sm transition-colors"
+            >
+              下一頁 →
             </button>
           </div>
-        </article>
-      </div>
+        </div>
+      </template>
     </div>
   </main>
 
@@ -645,7 +750,17 @@
 
             <div class="flex-1 min-w-0 flex flex-col justify-between">
               <div class="flex items-start justify-between gap-2">
-                <h4 class="font-bold text-sm text-neutral-900 leading-snug line-clamp-2">{{ item.name }}</h4>
+                <div>
+                  <h4 class="font-bold text-sm text-neutral-900 leading-snug line-clamp-2">{{ item.name }}</h4>
+                  <div v-if="item.colorName" class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 bg-[#F3F4F6] px-2 py-0.5 border border-neutral-200">
+                    <span
+                      v-if="item.colorHex"
+                      class="w-2.5 h-2.5 rounded-full border border-black/20"
+                      :style="{ backgroundColor: item.colorHex }"
+                    ></span>
+                    <span>{{ item.colorName }}</span>
+                  </div>
+                </div>
                 <button @click="removeFromCart(item.id)" class="text-neutral-400 hover:text-[#E60012] p-0.5 shrink-0" title="移除">
                   <span v-html="getLucideSvg('trash-2', 'w-4 h-4')"></span>
                 </button>
@@ -1211,6 +1326,9 @@ createApp({
     // 導航與篩選狀態
     const gearPanelOpen = ref(true);
     const selectedCategory = ref('ALL');
+    const pageSize = ref(20);
+    const currentPage = ref(1);
+    const selectedVariantIdMap = ref({});
     const expandedSpecs = ref({});
     const cardQuantities = ref({});
     const addedFeedback = ref({});
@@ -1349,11 +1467,65 @@ createApp({
     }
 
     // =========================================================================
-    // 計算屬性
+    // 計算屬性（同款多色合併卡片 + 分頁）
     // =========================================================================
-    const filteredProducts = computed(() => {
-      if (selectedCategory.value === 'ALL') return products.value;
-      return products.value.filter(p => p.category === selectedCategory.value);
+    function groupProductsToCards(list) {
+      const cardMap = new Map();
+      list.forEach(prod => {
+        const key = prod.groupId ? `GRP::${prod.groupId}` : `SINGLE::${prod.id}`;
+        if (!cardMap.has(key)) {
+          cardMap.set(key, {
+            cardKey: key,
+            category: prod.category,
+            name: prod.name,
+            variants: []
+          });
+        }
+        cardMap.get(key).variants.push(prod);
+      });
+      return Array.from(cardMap.values());
+    }
+
+    const allProductCards = computed(() => groupProductsToCards(products.value));
+
+    const filteredCards = computed(() => {
+      if (selectedCategory.value === 'ALL') return allProductCards.value;
+      return allProductCards.value.filter(c => c.category === selectedCategory.value);
+    });
+
+    const totalPages = computed(() => {
+      return Math.max(1, Math.ceil(filteredCards.value.length / pageSize.value));
+    });
+
+    const paginatedCards = computed(() => {
+      const safePage = Math.min(currentPage.value, totalPages.value);
+      const start = (safePage - 1) * pageSize.value;
+      return filteredCards.value.slice(start, start + pageSize.value);
+    });
+
+    const pageRangeInfo = computed(() => {
+      const total = filteredCards.value.length;
+      if (total === 0) return { start: 0, end: 0, total: 0 };
+      const safePage = Math.min(currentPage.value, totalPages.value);
+      const start = (safePage - 1) * pageSize.value + 1;
+      const end = Math.min(total, safePage * pageSize.value);
+      return { start, end, total };
+    });
+
+    const visiblePageNumbers = computed(() => {
+      const total = totalPages.value;
+      const cur = currentPage.value;
+      if (total <= 7) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+      }
+      const pages = [1];
+      if (cur > 3) pages.push('...');
+      const start = Math.max(2, cur - 1);
+      const end = Math.min(total - 1, cur + 1);
+      for (let p = start; p <= end; p++) pages.push(p);
+      if (cur < total - 2) pages.push('...');
+      pages.push(total);
+      return pages;
     });
 
     const activeCategorySubtitle = computed(() => {
@@ -1396,6 +1568,9 @@ createApp({
         categories.value = res.categories || [];
         products.value = res.products || [];
         settings.value = res.settings || {};
+        if (currentPage.value > totalPages.value) {
+          currentPage.value = 1;
+        }
       } catch (err) {
         loadError.value = err.message || String(err);
       } finally {
@@ -1404,7 +1579,56 @@ createApp({
     }
 
     function getCategoryCount(catName) {
-      return products.value.filter(p => p.category === catName).length;
+      return allProductCards.value.filter(c => c.category === catName).length;
+    }
+
+    function getActiveVariant(card) {
+      const chosenId = selectedVariantIdMap.value[card.cardKey];
+      if (chosenId) {
+        const matched = card.variants.find(v => v.id === chosenId);
+        if (matched) return matched;
+      }
+      return card.variants.find(v => v.stock > 0) || card.variants[0];
+    }
+
+    function selectVariant(card, variant) {
+      selectedVariantIdMap.value[card.cardKey] = variant.id;
+    }
+
+    function resolveColorSwatch(variant) {
+      const hex = String(variant?.colorHex || '').trim();
+      if (/^#[0-9a-fA-F]{3,8}$/.test(hex)) return hex;
+      const name = String(variant?.colorName || '').toLowerCase();
+      if (!name) return '';
+      const map = [
+        [['黑', 'black', '暗夜'], '#111111'],
+        [['紅', 'red', '朱'], '#E60012'],
+        [['白', 'white', '雪'], '#FFFFFF'],
+        [['海軍', '深藍', 'navy'], '#0F172A'],
+        [['藍', 'blue', '天藍'], '#2563EB'],
+        [['灰', '銀', 'gray', 'grey', 'silver'], '#9CA3AF'],
+        [['綠', 'green', '軍綠'], '#16A34A'],
+        [['黃', '金', 'yellow', 'gold'], '#EAB308'],
+        [['橘', '橙', 'orange'], '#F97316'],
+        [['紫', 'purple'], '#9333EA'],
+        [['粉', 'pink'], '#EC4899']
+      ];
+      for (const [keywords, color] of map) {
+        if (keywords.some(k => name.includes(k))) return color;
+      }
+      return '';
+    }
+
+    function setPageSize(size) {
+      pageSize.value = size;
+      currentPage.value = 1;
+    }
+
+    function goToPage(page) {
+      const target = Math.max(1, Math.min(totalPages.value, page));
+      if (target === currentPage.value) return;
+      currentPage.value = target;
+      document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function toggleGearPanel() {
@@ -1421,12 +1645,14 @@ createApp({
 
     function resetToHome() {
       selectedCategory.value = 'ALL';
+      currentPage.value = 1;
       gearPanelOpen.value = true;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function selectCategory(catName, shouldScroll = true) {
       selectedCategory.value = catName;
+      currentPage.value = 1;
       if (shouldScroll) {
         setTimeout(() => {
           document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1436,6 +1662,7 @@ createApp({
 
     function selectAllProducts() {
       selectedCategory.value = 'ALL';
+      currentPage.value = 1;
       setTimeout(() => {
         document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
@@ -1488,6 +1715,8 @@ createApp({
         cart.value.push({
           id: product.id,
           name: product.name,
+          colorName: product.colorName || '',
+          colorHex: resolveColorSwatch(product),
           price: product.price,
           imageFileId: product.imageFileId,
           qty: qtyToAdd
@@ -1773,17 +2002,35 @@ createApp({
               id: 'TB-001',
               category: '君子球',
               name: 'SOUL APEX 碳纖強化君子球網框',
+              groupId: '',
+              colorName: '',
+              colorHex: '',
               price: 1480,
               stock: 8,
               imageFileId: '',
               specs: '框架尺寸：100 × 100 cm 國際標準比賽規格\n材質：高強度航太鋁合金＋抗衝擊彈力網\n角度調節：50°–65° 快速卡榫鎖定\n重量：11.5 kg（附防滑地面固定墊）'
             },
             {
-              id: 'JR-001',
+              id: 'JR-001-BLK',
               category: '跳繩',
               name: 'SOUL VELOCITY 雙軸承競速鋼絲跳繩',
+              groupId: 'JR-VELOCITY',
+              colorName: '極致黑',
+              colorHex: '#0A0A0A',
               price: 180,
               stock: 15,
+              imageFileId: '',
+              specs: '手柄材質：CNC 陽極氧化鋁合金＋防滑滾花\n軸承系統：360° 雙精密高速滾珠軸承\n繩體規格：2.5 mm TPU 包膠鋼絲繩（長 3m 可調）\n重量：145 g'
+            },
+            {
+              id: 'JR-001-RED',
+              category: '跳繩',
+              name: 'SOUL VELOCITY 雙軸承競速鋼絲跳繩',
+              groupId: 'JR-VELOCITY',
+              colorName: '速度紅',
+              colorHex: '#E60012',
+              price: 180,
+              stock: 6,
               imageFileId: '',
               specs: '手柄材質：CNC 陽極氧化鋁合金＋防滑滾花\n軸承系統：360° 雙精密高速滾珠軸承\n繩體規格：2.5 mm TPU 包膠鋼絲繩（長 3m 可調）\n重量：145 g'
             },
@@ -1791,6 +2038,9 @@ createApp({
               id: 'PG-001',
               category: '護具',
               name: 'SOUL ARMOR 蜂窩防撞機能護膝 (一對)',
+              groupId: '',
+              colorName: '',
+              colorHex: '',
               price: 220,
               stock: 0,
               imageFileId: '',
@@ -1845,6 +2095,8 @@ createApp({
       settings,
       gearPanelOpen,
       selectedCategory,
+      pageSize,
+      currentPage,
       expandedSpecs,
       addedFeedback,
       cart,
@@ -1872,7 +2124,12 @@ createApp({
       receiptImageLoading,
       receiptImageDataUrl,
       receiptImageError,
-      filteredProducts,
+      allProductCards,
+      filteredCards,
+      totalPages,
+      paginatedCards,
+      pageRangeInfo,
+      visiblePageNumbers,
       activeCategorySubtitle,
       cartTotalCount,
       cartTotalAmount,
@@ -1886,6 +2143,11 @@ createApp({
       normalizeSvgKey,
       formatPrice,
       getCategoryCount,
+      getActiveVariant,
+      selectVariant,
+      resolveColorSwatch,
+      setPageSize,
+      goToPage,
       toggleGearPanel,
       openGearSelector,
       resetToHome,
